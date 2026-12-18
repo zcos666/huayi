@@ -2338,7 +2338,7 @@ Object.assign(Campus.prototype,{
  showTask(){
   this.welcome=true;
   const c=el('firstBeat');
-  c.innerHTML=ribbon(this)+'<h2>下课了，去湖边吗？</h2><p>挑三个地方打卡，给下一位校友留句话。走完选一张返校照带走。</p><div class="thread"><b>红「華」</b><i></i><b>博雅湖</b><i></i><b>知行亭</b></div><button id="leadMe" class="inkButton">先找红「華」　<span>→</span></button><button id="justWalk" class="quietBtn">自己逛逛</button>';
+  c.innerHTML=ribbon(this)+'<h2>下课了，去湖边吗？</h2><p>挑三个地方打卡。走完选一张返校照，写好明信片寄给老同学。</p><div class="thread"><b>红「華」</b><i></i><b>博雅湖</b><i></i><b>知行亭</b></div><button id="leadMe" class="inkButton">先找红「華」　<span>→</span></button><button id="justWalk" class="quietBtn">自己逛逛</button>';
   c.hidden=false;document.body.classList.add('tasking');this.clearFeedback();this.hideStation();
   press('leadMe',()=>this.dismissTask(true));press('justWalk',()=>this.dismissTask(false))
  },
@@ -3959,7 +3959,7 @@ Object.assign(Campus.prototype,{
  showTask(){
   this.welcome=true;this.clearFeedback();this.hideStation();
   const box=el('firstBeat');
-  box.innerHTML='<figure class="clue7"><img src="a/k/balcony.webp" alt="旧照上的白柱、湖岸和红華"><figcaption>还记得这是哪一层吗？</figcaption></figure><div class="clueWords7"><h2>先刷脸，进校吧。</h2><p>七个地方，挑三处亲手打卡。照片洗好后，给下一位校友留句话。</p>'+
+  box.innerHTML='<figure class="clue7"><img src="a/k/balcony.webp" alt="旧照上的白柱、湖岸和红華"><figcaption>还记得这是哪一层吗？</figcaption></figure><div class="clueWords7"><h2>先刷脸，进校吧。</h2><p>七个地方，挑三处亲手打卡。洗好照片，寄一张给老同学。</p>'+
    (this.duoQuery7||this.incoming7||this.card7?'<p class="rsvp7">同学给你留了邀请，进校后打开。</p>':'')+
    '<button id="leadMe" class="inkButton">收下照片</button></div>';
   box.hidden=false;document.body.classList.add('tasking');press('leadMe',()=>this.dismissTask())
@@ -5048,15 +5048,30 @@ function validMotion7(k,g,previous){
  return k==='balcony'&&shotInt7(x,0,1)&&y===0&&(!previous||x!==previous.x)
 }
 function packFrame7(r){
- const move=a=>[a.x,a.y,a.pose];
- const arr=[7,r.id,r.until,shotPlaces7.indexOf(r.place),r.sky,r.wear[0],...move(r.a)];
- if(r.b)arr.push(r.wear[1],...move(r.b));
- return encodeMemory7(arr)
+ // Compact data for phone screenshots. Keep the full 16-byte ID and the
+ // exact millisecond deadline. The original, longer cards remain readable.
+ const bytes=[0x71,...r.id.match(/../g).map(b=>parseInt(b,16))];
+ for(let i=5;i>=0;i--)bytes.push(Math.floor(r.until/256**i)%256);
+ bytes.push(shotPlaces7.indexOf(r.place)*4+r.sky);
+ const motion=(w,a)=>bytes.push(w*4+a.pose,a.x,a.y);
+ motion(r.wear[0],r.a);if(r.b)motion(r.wear[1],r.b);
+ return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+}
+function frameFields7(raw){
+ const data=atob(raw.replaceAll('_','/').replaceAll('-','+'));
+ if(data[0]==='[')return JSON.parse(data);
+ if(data.charCodeAt(0)!==0x71||![27,30].includes(data.length))return null;
+ const bytes=Array.from(data,c=>c.charCodeAt(0));
+ const id=bytes.slice(1,17).map(x=>x.toString(16).padStart(2,'0')).join('');
+ let until=0;for(let i=17;i<23;i++)until=until*256+bytes[i];
+ const fields=[7,id,until,bytes[23]>>2,bytes[23]&3];
+ for(let i=24;i<bytes.length;i+=3)fields.push(bytes[i]>>2,bytes[i+1],bytes[i+2],bytes[i]&3);
+ return fields
 }
 function unpackFrame7(raw){
  if(!raw||raw.length>196||!/^[A-Za-z0-9_-]+$/.test(raw))return null;
  try{
-  const fields=JSON.parse(atob(raw.replaceAll('_','/').replaceAll('-','+')));
+  const fields=frameFields7(raw);
   if(!Array.isArray(fields)||![9,13].includes(fields.length))return null;
   const [ver,id,until,spot,sky,w0,x,y,pose,w1,u,v,p]=fields;
   if(ver!==7||typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!shotInt7(until,Date.now()+1,Date.now()+shotDays7+1800000)||!shotInt7(spot,0,2)||!shotInt7(sky,0,3)||!wearIDs.includes(w0))return null;
@@ -5113,7 +5128,7 @@ function receiveFrame7(g,raw){
   const half=o=>packFrame7({...o,b:null});
   if(earlier.a&&half(earlier)===half(r)){
    if(!r.b){g.pickRoom7(earlier);return}
-   if(earlier.role==='b'&&earlier.b&&packFrame7(earlier)===raw)r.role='b'
+   if(earlier.role==='b'&&earlier.b&&packFrame7(earlier)===packFrame7(r))r.role='b'
   }else {r.id=reqId(16)}
  }
  cacheFrame7(r);g.pickRoom7(r)
@@ -5601,9 +5616,9 @@ function smallLink7(kind,content){
  url.searchParams.set(kind,content);return url.href
 }
 function invitePaper7(g,title,url,tip,back){
- const c=inviteCode(url,642);
+ const relay=url.includes('#shot='),c=inviteCode(url,relay?630:642);
  onPaper(g,'returnSlip7','<h2 id="panelTitle">'+safeText(title)+'</h2><img id="returnQR7" alt="邀请二维码"><p class="rowHint">'+safeText(tip)+'</p><textarea rows="2" id="inviteText7" readonly aria-label="邀请链接"></textarea><p id="copied7" role="status"></p><button id="inviteCopy7" class="inkButton">复制邀请链接</button><button id="inviteBack7" class="quietBtn">返回</button>');
- el('returnQR7').src=c.toDataURL('image/png');
+ el('returnQR7').classList.toggle('shot7',relay);el('returnQR7').src=c.toDataURL('image/png');
  const box=el('inviteText7'),notice=el('copied7');box.value=url;box.onclick=()=>box.select();
  press('inviteCopy7',async()=>{
   const ok=await copyURL(url);if(!box.isConnected)return;
