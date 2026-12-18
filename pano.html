@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#233649">
+<title>情系华一 · 看全景</title>
+<link rel="icon" href="icon.png">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--s:"STSong","Songti SC","SimSun",serif;--glass:#122638a6;--paper:#fcf9f1;--ink:#183343;--l:max(env(safe-area-inset-left),clamp(19px,3.8vw,68px));--r:max(env(safe-area-inset-right),clamp(19px,3.8vw,68px));--t:calc(env(safe-area-inset-top) + clamp(16px,3.5vh,46px));--b:calc(env(safe-area-inset-bottom) + clamp(20px,5.2vh,69px))}
+body,html,main{margin:0;height:100%;overflow:hidden}
+body{font:15px/1.4 system-ui,"Microsoft YaHei","PingFang SC",sans-serif;color:var(--paper);background:#182938;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+i,button,a{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+i{width:20px;height:20px;font-style:normal;pointer-events:none}
+svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+a,button{color:inherit;cursor:pointer;border:none;background:none;font:inherit;text-decoration:none;touch-action:manipulation;padding:0;gap:8px;transition:background .2s,color .2s,border-color .2s,opacity .2s}
+:focus-visible{outline:3px solid #f5b256;outline-offset:2px}
+[hidden]{display:none!important}
+#stage,#shades,#spots{position:absolute;inset:0}
+#stage{overflow:hidden;cursor:grab;touch-action:none;perspective-origin:50% 50%}
+#stage:active{cursor:grabbing}
+#cube{position:absolute;top:50%;left:50%;height:0;width:0;transform-style:preserve-3d;transform-origin:0 0;will-change:transform}
+.face{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;left:-512px;top:-512px;width:1024px;height:1024px;background:#314259;pointer-events:none}
+#spots,#shades{pointer-events:none}
+#shades{background:linear-gradient(to bottom,#0c193652,transparent 22%,transparent 62%,#07132212 69%,#091828aa 99%)}
+.glass{background:var(--glass);border:1px solid #fff3;border-radius:999px;box-shadow:0 3px 11px #15203113;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+header,footer{position:absolute;left:var(--l);right:var(--r);display:flex;align-items:center;justify-content:space-between;gap:18px;pointer-events:none}
+header{top:var(--t)}
+footer{bottom:var(--b);align-items:end}
+header>*,footer>*{pointer-events:auto}
+#where{height:48px;padding:0 17px;gap:10px;letter-spacing:.03em}
+#where i:last-child{width:15px}
+#seasons{display:flex;padding:4px}
+#seasons button{height:39px;min-width:88px;gap:6px;font-size:14px;border-radius:30px}
+#seasons i{width:18px;height:18px}
+#seasons [aria-pressed=true],aside [aria-pressed=true]{background:var(--paper);color:var(--ink)}
+aside{display:flex;flex-direction:column;gap:9px;position:absolute;right:var(--r);top:48%;transform:translateY(-50%)}
+aside button,#tray>.glass{width:42px;height:42px}
+#intro{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;text-shadow:0 2px 10px #08192351}
+#overline{display:flex;align-items:center;gap:11px;font-size:12px;letter-spacing:.21em}
+#overline i{width:26px;height:26px}
+#overline b{display:block;width:32px;height:1px;background:var(--paper);opacity:.67}
+#number{font-size:12px;letter-spacing:.13em;font-variant-numeric:tabular-nums}
+h1{font:500 clamp(31px,3.4vw,64px)/1.25 var(--s);letter-spacing:.06em;margin:9px 0 14px}
+#walk{font-size:14px;gap:9px;letter-spacing:.025em}
+#walk i{width:18px}
+#tray{display:flex;gap:8px;align-items:center;min-width:0;max-width:min(59vw,928px)}
+#rail{display:flex;gap:9px;padding:5px;scroll-padding:6px;overscroll-behavior-x:contain;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 98%,transparent)}
+#rail::-webkit-scrollbar{display:none}
+#rail button{position:relative;display:grid;overflow:hidden;scroll-snap-align:center;isolation:isolate;border-radius:7px;flex:none;align-items:end;justify-content:start;border:2px solid #ffffff3d;height:clamp(64px,6.2vw,96px);width:clamp(99px,9.5vw,147px);background:#132536;opacity:.78}
+#rail [aria-current=true]{border-color:var(--paper);opacity:1}
+#rail img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;z-index:-2}
+#rail span{font-size:13px;line-height:1.3;padding:7px 9px;text-shadow:0 1px 5px #000;font-weight:550}
+#rail button:before{content:"";position:absolute;inset:15% 0 0;z-index:-1;background:linear-gradient(transparent,#04111fd7)}
+#previous i{transform:scaleX(-1)}
+#previous,#next{position:relative}
+.arrow{position:absolute;display:flex;align-items:center;pointer-events:auto;gap:7px;color:#fff;border-radius:60px;height:37px;padding:0 14px 0 5px;font-size:13px;background:#122436ad;box-shadow:0 3px 10px #14233223;border:1px solid #fff5;transform:translate(-50%,-50%);white-space:nowrap;text-shadow:0 1px 5px #0003}
+.arrow i{width:25px;height:25px;border-radius:100%;background:#fcf9f1;color:#142b38;padding:4px;transform:rotate(-90deg)}
+.arrow:after{content:"";position:absolute;top:calc(100% + 2px);left:50%;width:1px;height:12px;background:linear-gradient(#fff,#fff3)}
+.arrow:before{content:"";position:absolute;top:calc(100% + 14px);left:calc(50% - 3px);width:5px;height:5px;border:1px solid white;background:#fff9;border-radius:100%}
+#notice,#busy{position:absolute;top:calc(var(--t) + 74px);left:50%;transform:translate(-50%,-5px);background:#0f273acf;border:1px solid #fff2;padding:9px 18px;font-size:14px;letter-spacing:.05em;border-radius:23px;pointer-events:none;opacity:0;transition:opacity .24s,transform .35s;text-align:center;white-space:nowrap;max-width:95%}
+#busy{top:47%;transition-delay:.24s}
+#notice.now,#busy.now{opacity:1;transform:translate(-50%,0)}
+#issue{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(352px,88%);padding:16px 19px 22px;line-height:1.8;background:#142a3bfa;border-radius:18px}
+#issue button,#issue a{font-size:14px;background:#ffffff1a;border-radius:99px;padding:7px 15px;margin-right:6px}
+#catalog{padding:0;overscroll-behavior:contain;width:min(92vw,905px);max-height:min(84dvh,950px);border:none;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 9px 60px #04101a55;scrollbar-width:thin}
+#catalog::backdrop{background:#10213985;backdrop-filter:blur(8px)}
+.bar{position:sticky;top:0;background:var(--paper);padding:22px 28px 16px;display:flex;align-items:center;justify-content:space-between;z-index:1;border-bottom:1px solid #2538491a}
+h2{font:550 26px/1.4 var(--s);margin:0 0 4px}
+.bar p{font-size:14px;color:#617382;margin:0}
+#close{width:38px;height:38px;background:#233b4812;border-radius:100%}
+#library{padding:1px 28px 0}
+h3{font-size:14px;font-weight:520;color:#577285;letter-spacing:.1em;margin:20px 0 8px}
+h3:before{content:"";width:5px;height:5px;background:#b64430;display:inline-block;border-radius:100%;vertical-align:3px;margin-right:8px}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.row button{position:relative;display:flex;flex-direction:column;justify-content:start;align-items:flex-start;gap:6px;text-align:left;border-radius:7px;padding:4px;font-size:14px;white-space:normal;color:#2a3e4b}
+.row img{border-radius:6px;max-width:100%;aspect-ratio:16/9;object-fit:cover}
+.row [aria-current=true]{background:#d6e6ec}
+.footnote{font-size:12px;color:#5a6973;padding:19px 30px 24px;line-height:1.9}
+.footnote a{text-decoration:underline;text-underline-offset:3px}
+.clean :is(header,aside,footer,#spots,#shades){display:none}
+@media(hover:hover){
+ .glass:is(a,button):hover,.arrow:hover{background:#223e54ed;color:#fff}
+ .row button:hover{background:#e5edf0}
+ #rail button:hover{opacity:1;border-color:#ffffffbc}
+ #walk:hover{text-decoration:underline}
+}
+@media(max-width:950px){
+ .row{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #seasons button{min-width:73px;font-size:13px}
+ #tray{max-width:56vw}
+ #rail button{width:106px;height:70px}
+}
+@media(max-width:750px) and (orientation:portrait){
+ :root{--l:max(env(safe-area-inset-left),17px);--r:max(env(safe-area-inset-right),17px);--b:calc(env(safe-area-inset-bottom) + 16px)}
+ header{gap:5px}
+ header #where{font-size:13px;height:41px;min-width:0;gap:5px;padding:0 12px}
+ #where i:first-child{width:17px}
+ #where i:last-child{display:none}
+ #seasons button{min-width:0;width:38px;height:33px;gap:4px}
+ #seasons button[aria-pressed=true]{width:69px}
+ #seasons button:not([aria-pressed=true]) span{display:none}
+ aside{right:var(--r);gap:7px;top:43%}
+ aside button{width:39px;height:39px}
+ aside button i{width:18px}
+ footer{flex-direction:column;align-items:stretch;gap:17px}
+ #intro{position:relative}
+ h1{margin:6px 0 0;font-size:clamp(25px,6.9vw,38px);max-width:calc(100% - 90px)}
+ #overline{font-size:11px;gap:8px}
+ #walk{position:absolute;right:0;bottom:3px;font-size:13px;gap:3px}
+ #tray{max-width:none;width:calc(100% + var(--r) + 4px);margin-left:-4px}
+ #rail{gap:7px}
+ #rail button{width:97px;height:63px}
+ #rail span{font-size:12px;padding:5px}
+ #tray>.glass{display:none}
+ .bar{padding:16px 17px 12px}
+ .bar p{font-size:12px}
+ h2{font-size:22px}
+ #library{padding:0 14px}
+ .row{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .row button{font-size:12px}
+ .footnote{padding:17px 21px}
+ .arrow{font-size:12px;height:34px}
+ #notice{font-size:13px;top:calc(var(--t) + 56px)}
+}
+@media(max-height:570px) and (orientation:landscape){
+ :root{--t:max(env(safe-area-inset-top),11px);--b:max(11px,env(safe-area-inset-bottom));--r:max(18px,env(safe-area-inset-right));--l:max(18px,env(safe-area-inset-left))}
+ #where{height:37px;font-size:13px}
+ #seasons{padding:3px}
+ #seasons button{min-width:67px;height:30px;font-size:12px}
+ aside{gap:5px;top:46%;right:var(--r)}
+ aside button,#tray>.glass{height:32px;width:32px}
+ aside i{width:16px;height:16px}
+ h1{margin:3px 0;font-size:23px}
+ #overline{font-size:10px;gap:6px}
+ #overline i{height:15px}
+ #walk{font-size:12px}
+ #rail button{height:53px;width:85px}
+ #rail span{font-size:11px;padding:4px}
+ #rail{gap:6px}
+ #tray{max-width:58vw}
+ #notice{font-size:12px;top:calc(var(--t) + 43px)}
+ .bar{padding:10px 22px}
+ .bar p{display:none}
+ h2{font-size:21px}
+ .arrow{height:31px;font-size:12px}
+}
+@media(max-width:355px){
+ #seasons button{width:34px}
+ header #where{padding:0 9px}
+ #seasons button[aria-pressed=true]{width:63px}
+ #overline{letter-spacing:.09em}
+ #walk{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main aria-label="华师一附中 · 校园全景">
+ <div id="stage" role="img" aria-label="全景画面，拖动或用方向键转头。双指或鼠标滚轮缩放。">
+  <div id="cube"></div>
+ </div>
+ <div id="shades"></div>
+ <header>
+  <button id="where" class="glass" title="所有地点 M"><i data-i="map"></i><span>全部地点</span><i data-i="down"></i></button>
+  <div id="seasons" class="glass" role="group" aria-label="天气"></div>
+ </header>
+ <div id="spots" aria-label="附近的地点"></div>
+ <aside>
+  <button id="center" aria-label="回正视角" title="回正视角 R" class="glass"><i data-i="zero"></i></button>
+  <button id="spin" aria-label="慢慢转一圈" aria-pressed="false" title="慢慢转一圈 A" class="glass"><i data-i="orbit"></i></button>
+  <button id="music" aria-label="打开音乐" aria-pressed="false" title="音乐 V" class="glass"><i data-i="quiet"></i></button>
+  <button id="hide" aria-label="隐藏按钮" title="隐藏按钮 H" class="glass"><i data-i="eye"></i></button>
+  <button id="full" aria-label="全屏" title="全屏 F" class="glass"><i data-i="full"></i></button>
+ </aside>
+ <footer>
+  <section id="intro">
+   <div id="overline"><i data-i="mark"></i><span>华一全景</span><b></b><span id="number">01 / 37</span></div>
+   <h1 id="scene" aria-live="polite">三楼走廊</h1>
+   <a id="walk" href="./">从这里开始走<i data-i="go"></i></a>
+  </section>
+  <div id="tray">
+   <button id="previous" class="glass" aria-label="上一个地点"><i data-i="go"></i></button>
+   <div id="rail" role="list" aria-label="切换地点"></div>
+   <button id="next" class="glass" aria-label="下一个地点"><i data-i="go"></i></button>
+  </div>
+ </footer>
+ <div id="notice" role="status"></div>
+ <div id="busy" role="status">看看三楼的雪</div>
+ <div id="issue" hidden><p>没有读到这处全景。网络可能断开了，点重试或换个地方看看。</p><button id="retry">重试</button><button id="choose">换个地方</button><a href="a/intro-land.mp4">看序章</a></div>
+</main>
+<dialog id="catalog">
+ <div class="bar"><div><h2>想去哪儿看看？</h2><p>选个地方，拖动画面就能环顾四周。</p></div><button id="close" aria-label="关闭地点列表"><i data-i="close"></i></button></div>
+ <div id="library"></div>
+ <div class="footnote">情系华一 · 校友作品　场景是按<a href="https://www.hzsdyfz.com.cn/scenery.html" rel="noopener" target="_blank">学校公开影像</a>和地图制作的三维模型。全景取自同一座校园，室内和校外远景有想象成分。<br><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>　<a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a>　<a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2 CE</a></div>
+</dialog>
+<audio id="bgm" src="a/wind.mp3" preload="none" loop></audio>
+<noscript>请在浏览器里打开 JavaScript，或直接打开同文件夹里的序章影片。</noscript>
+<script>const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),el=id=>document.getElementById(id);
+const GLYPHS={
+ sphere:'<path d="M2 6q10 4 20 0v12q-10-4-20 0ZM9 8v8m6-8v8M2 12h20"/>',
+ screen:'<path d="M2 3h20M3.5 4v13h17V4M12 17v4M7 22l5-3 5 3"/><path d="m10 7 5 3-5 3z" fill="currentColor"/>',
+ mark:'<img class="huayi-crest" alt="华中师范大学第一附属中学校徽" width="48" height="48" style="display:block;width:100%;height:100%;object-fit:contain;box-sizing:border-box;box-shadow:0 0 0 1.15px #fff,0 1px 6px #0b22394a;background:#fff;border-radius:50%" src="icon.png">',
+ compass:'<path d="m12 2 5.2 18L12 16l-5.2 4L12 2Z" fill="currentColor" stroke-width=".9"/><path d="m12 3 0 12 4.4 4Z" fill="#526774" stroke="none"/>',
+ play:'<path fill="currentColor" d="m6.5 4.2 12 7.8-12 7.8z"/>',
+ audio:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5ZM15.4 8.2a5.6 5.6 0 0 1 0 7.6M18.6 5a10 10 0 0 1 0 14"/>',
+ quiet:'<path d="M11 4 5.5 9H2v6h3.5l5.5 5ZM16 9l6 6m0-6-6 6"/>',
+ full:'<path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/>',
+ small:'<path d="M9 4v5H4m11-5v5h5M9 20v-5H4m11 5v-5h5"/>',
+ question:'<circle cx="12" cy="12" r="9.4"/><path d="M9.3 9a2.7 2.7 0 0 1 5.4 0c0 2.1-2.7 2.4-2.7 4.4M12 17h.01" stroke-width="1.9"/>',
+ pin:'<path d="M12 22C11 20.6 4 14.2 4 9.9a8 8 0 0 1 16 0C20 14.2 13 20.6 12 22Z"/><circle cx="12" cy="10" r="2.83"/>',
+ go:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+ next:'<path d="m5.5 6 9 6-9 6zm13.3 0v12"/>',
+ hold:'<path d="M8 5v14m8-14v14" stroke-width="3.1"/>',
+ down:'<path d="m5 9 7 7 7-7"/>',up:'<path d="m5 15 7-7 7 7"/>',
+ flake:'<path d="M12 2v20M3.34 7 20.66 17m0-10L3.34 17M9 3.3l3 3 3-3M9 20.7l3-3 3 3M3.3 10.5l4.05-1.13-1.1-4.01m14.46 8.14-4 1.12 1.03 4.05m-14.4-5.15 4 1.13-1.04 4m14.4-8.15-4.05-1.14 1.12-4.01"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+ gold:'<path d="M2 16h20M5 20h14M3.7 6.5l2 2m12.6 0 2-2M12 2v3M6 16a6 6 0 0 1 12 0"/>',
+ night:'<path d="M19.75 15.05A9.1 9.1 0 0 1 9 4.27 8.81 8.81 0 1 0 19.75 15.05Z"/><path d="M18 2v7m-3.5-3.5h7"/>',
+ map:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/>',
+ camera:'<path d="M5 7h2l2-3h6l2 3h2q3 0 3 3v8q0 2-2 2H4q-2 0-2-2v-8q0-3 3-3Z"/><circle cx="12" cy="13" r="4"/>',
+ grid:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16m6-16v16M2 9h20m0 6H2"/>',
+ zoom:'<circle cx="10.7" cy="10.7" r="7.4"/><path d="M16 16l5 5M7.65 10.7h6.1m-3.05-3.05v6.1"/>',
+ menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',back:'<path d="M9 6 3 12l6 6m-6-6h18"/>',
+ close:'<path d="m5 5 14 14M19 5 5 19"/>',
+ trail:'<circle cx="5" cy="18.5" r="2.3"/><circle cx="18.5" cy="5" r="2.3"/><path d="M7.4 18.5H17a3.25 3.25 0 0 0 0-6.5H8a3.5 3.5 0 0 1 0-7h8.1"/>',
+ seal:'<path d="M9 11 8 6a4 4 0 1 1 8 0l-1 5 5 3v3H4v-3Zm-5 10h16"/>',
+ fly:'<path d="m2 11 20-8-9 19-2.5-8.5Zm8.5 2.5L22 3"/>',
+ run:'<circle cx="15" cy="4" r="2"/><path d="m4 11 3-4 5 .5 3 5 5 .5M12 8l-3.5 6L15 17l-1.5 5M9 14l-4 4-3-1"/>',
+ bell:'<path d="M6 10q0-6 6-6t6 6v4l2 3H4l2-3Zm4 10q2 3 4 0M12 2v2"/>',
+ red:'<path d="M4 6h16M8 3v6m8-6v6M5 11h14M3 15h18m-9-5v12M6 19h12m-9-8v4m6-4v4"/>',
+ ripple:'<path d="M2 16c1.4-1.3 3.7-1.4 5.2 0s3.4 1.4 4.8 0 3.8-1.4 5.2 0 3.4 1.4 4.8 0M2 20q2-2 5 0t5 0 5 0 5 0M12 2c-8 9 0 13 2.8 8.5C16.1 8.2 14 5 12 2Z"/>',
+ seat:'<path d="m2 10 10-7 10 7M3 11h18M5 11v9m14-9v9M2 21h20M9 11v9m6-9v9M7 6h10"/>',
+ meal:'<path d="M2 11h20q-2 8-10 8t-10-8Zm6 10h8M8 11 19 3m-6 8 8-5M5 3c-2 2 2 3 0 5"/>',
+ save:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+ home:'<path d="m2 11 10-8 10 8M5 9v12h14V9M10 21v-7h4v7"/>',
+ plus:'<path d="M12 4v16M4 12h16"/>',minus:'<path d="M4 12h16"/>'
+};
+GLYPHS.race=GLYPHS.run;
+GLYPHS.snow=GLYPHS.flake;
+function icon(k){if(k==='mark')return GLYPHS.mark;return '<svg aria-hidden="true" viewBox="0 0 24 24">'+GLYPHS[k]+'</svg>'}
+function ico(k){return '<i class="ico">'+icon(k)+'</i>'}
+function setIcon(q,k){q.innerHTML=icon(k)}
+function icons(){for(const v of $$('[data-i]'))v.innerHTML=icon(v.dataset.i)}
+function shouldType(ev){return ['INPUT','TEXTAREA','SELECT'].includes(ev.target.tagName)}
+function clockText(s){return String(Math.floor(s/60)).padStart(2,'0')+'′'+(s%60).toFixed(2).padStart(5,'0')+'″'}
+function niceName(key,w){
+ return ({balcony:'一号楼 · 三楼',class:'临湖教室',west:'四号楼 · 四楼',behind:'文化墙',boya:'博雅湖',pavilion:'知行亭',arch:'白石桥',couplet:'知行亭前',stairs:'一号楼 · 楼梯间',focus:'栏杆之间',field:'蓝跑道',goal:'足球场',walkin:'南门内侧'})[key]||w.spot[key]?.name||'校园'
+}
+function svgPrint(logo){
+ const c=document.createElement('canvas');c.width=1024;c.height=348;
+ const ctx=c.getContext('2d');ctx.drawImage(logo,0,0,1024,348);return c
+}
+
+const SCHOOL={"names":["balcony","class","focus","stairs","east","west","court","hua","behind","plaza","pool","waterline","boya","arch","pavilion","couplet","sail","gate","sign","walkin","avenue","bird","science","art","dial","library","office","earth","field","stand","goal","gym","ball","path","meal","lunch","dorm"],"spots":{"balcony":{"p":[57.178,44.765,9.152],"elev":-6.35,"theta":-133.49,"f":67.98,"label":"三楼走廊"},"class":{"p":[59.099,48.318,9.103],"elev":-0.03,"theta":68.997,"f":75.19,"label":"临湖教室"},"focus":{"p":[60.633,45.31,9.147],"elev":-3.32,"theta":-126.919,"f":65,"label":"栏杆之间"},"stairs":{"p":[44.34,52.889,7.367],"elev":-18.45,"theta":-178.213,"f":76.22,"label":"楼梯间"},"east":{"p":[57.926,35.178,1.703],"elev":2.77,"theta":-107.419,"f":73.13,"label":"一号楼湖畔"},"west":{"p":[-52.045,45.293,12.766],"elev":-5.97,"theta":131.05,"f":65,"label":"四号楼走廊"},"court":{"p":[-79.61,63.199,1.681],"elev":8.33,"theta":82.885,"f":74.16,"label":"四、五号楼之间"},"hua":{"p":[1.5,-23.8,1.62],"elev":6.65,"theta":-3.606,"f":65,"label":"華字雕塑"},"behind":{"p":[-11.2,-10.68,1.59],"elev":13.06,"theta":46.361,"f":65.92,"label":"文化墙"},"plaza":{"p":[5.0,58.0,1.74],"elev":7.16,"theta":-3.366,"f":80.34,"label":"厚德广场"},"pool":{"p":[41.88,-7.71,1.727],"elev":3.4,"theta":42.209,"f":78.28,"label":"湖岸木台"},"waterline":{"p":[51.1,2.579,0.146],"elev":2.95,"theta":-92.889,"f":65,"label":"池畔倒影"},"boya":{"p":[-141.67,63.69,1.725],"elev":-1.3,"theta":-68.064,"f":65,"label":"博雅湖"},"arch":{"p":[-174.8871,101.8094,2.138],"elev":-4.92,"theta":96.897,"f":72.10000000000001,"label":"白石桥"},"pavilion":{"p":[-165.416,75.141,1.858],"elev":-5.18,"theta":124.433,"f":84.46000000000001,"label":"知行亭"},"couplet":{"p":[-164.437,62.977,1.652],"elev":4.55,"theta":0.132,"f":75.19,"label":"知行亭前"},"sail":{"p":[-156.492,38.512,1.907],"elev":-1.64,"theta":-10.354,"f":80.34,"label":"白帆水榭"},"gate":{"p":[-0.94,-124.516,1.751],"elev":0.92,"theta":2.228,"f":76.22,"label":"南大门"},"sign":{"p":[-11.846,-112.304,1.491],"elev":0.66,"theta":50.768,"f":83.43,"label":"校名石"},"walkin":{"p":[11.546,-105.017,1.758],"elev":2.86,"theta":-2.409,"f":74.16,"label":"南门内侧"},"avenue":{"p":[13.53,-79.624,1.689],"elev":4.36,"theta":-6.829,"f":65,"label":"棕榈树道"},"bird":{"p":[-56,-86,119],"elev":-31.23,"theta":38.089,"f":86.52,"label":"校园全景"},"science":{"p":[-2.117,106.234,1.742],"elev":16.57,"theta":3.412,"f":85.49000000000001,"label":"科教中心"},"art":{"p":[1.061,160.58,1.679],"elev":14.26,"theta":-2.394,"f":82.4,"label":"艺术中心"},"dial":{"p":[6.629,255.737,1.653],"elev":9.9,"theta":-147.516,"f":76.22,"label":"石书与日晷"},"library":{"p":[126.3185,134.5197,1.709],"elev":12.44,"theta":-38.041,"f":80.34,"label":"图书馆"},"office":{"p":[-123.3032,157.5604,1.687],"elev":14.4,"theta":46.608,"f":71.07000000000001,"label":"行政楼"},"earth":{"p":[-113.24,190.032,1.647],"elev":9.47,"theta":0.984,"f":71.07000000000001,"label":"地理园"},"field":{"p":[169.9232,135.4955,1.694],"elev":1.18,"theta":153.884,"f":75.19,"label":"蓝跑道"},"stand":{"p":[180.0617,75.2889,6.653],"elev":-4.7,"theta":52.563,"f":85.49000000000001,"label":"西看台"},"goal":{"p":[244.0204,85.0441,1.761],"elev":1.94,"theta":-64.802,"f":78.28,"label":"足球场"},"gym":{"p":[196.3214,35.0358,1.789],"elev":9.59,"theta":-159.032,"f":82.4,"label":"体育馆"},"ball":{"p":[82.4596,-58.7876,1.746],"elev":4.03,"theta":175.982,"f":71.07000000000001,"label":"篮球场"},"path":{"p":[122.8666,-70.7693,1.744],"elev":3.35,"theta":17.766,"f":79.31,"label":"石板路"},"meal":{"p":[272.7021,7.1674,1.713],"elev":11.29,"theta":91.47,"f":82.4,"label":"饮食中心"},"lunch":{"p":[299.23,4.6112,2.621],"elev":2.65,"theta":121.58,"f":79.31,"label":"一楼餐厅"},"dorm":{"p":[242.5485,-55.9966,1.674],"elev":10.76,"theta":161.675,"f":87.55,"label":"学生公寓"}},"groups":[["走廊出发",["balcony","class","focus","stairs","east","west","court"]],["来到广场",["hua","behind","plaza","pool","waterline"]],["博雅湖畔",["boya","arch","pavilion","couplet","sail"]],["从南门进来",["gate","sign","walkin","avenue","bird"]],["教学区",["science","art","dial","library","office","earth"]],["去操场",["field","stand","goal","gym","ball"]],["放学路上",["path","meal","lunch","dorm"]]],"connect":{"balcony":["hua","class","stairs","east"],"class":["balcony","stairs","focus"],"focus":["balcony","class","east"],"stairs":["east","balcony","class"],"east":["pool","plaza","stairs"],"west":["boya","court","plaza"],"court":["west","science","plaza"],"hua":["plaza","avenue","pool","behind"],"behind":["sign","hua","pool"],"plaza":["science","hua","east","west"],"pool":["hua","waterline","east"],"waterline":["hua","pool"],"boya":["pavilion","arch","sail","west"],"arch":["office","earth","pavilion","boya"],"pavilion":["boya","couplet","arch"],"couplet":["pavilion","sail"],"sail":["couplet","boya","behind"],"gate":["avenue","sign"],"sign":["walkin","gate"],"walkin":["avenue","sign","gate"],"avenue":["hua","gate","walkin"],"bird":["hua","boya","field","science","gate"],"science":["plaza","art","library","office"],"art":["dial","science","library"],"dial":["art","earth"],"library":["science","art","field"],"office":["arch","science","earth"],"earth":["office","arch","dial"],"field":["stand","goal","gym"],"stand":["field","goal"],"goal":["field","stand"],"gym":["field","ball","meal"],"ball":["gym","path"],"path":["ball","meal","dorm"],"meal":["lunch","gym","path"],"lunch":["meal","path"],"dorm":["meal","path"]}};
+'use strict';
+GLYPHS.orbit='<path d="M5.9 8c-2.4 1-4 2.2-4 4 0 3 4.6 5.7 10.1 5.7S22 15 22 12 17.5 6.6 12 6.6h-2M13 3.6 9.5 6.7l3.5 3"/>';
+GLYPHS.eye='<path d="M3 3l18 18M9 6Q16 3 22 12l-3 4M5 8l-3 4q6 9 14 6"/><path d="M9 9a4.1 4.1 0 0 0 6 6"/>';
+GLYPHS.zero='<circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1.4"/>';
+const base=el('stage'),cube=el('cube'),dial=el('catalog'),rail=el('rail'),body=document.body;
+const route=SCHOOL.names;
+const plainPanorama=new URLSearchParams(location.search).has('lite');
+const arriveAt=new URLSearchParams(location.hash.slice(1));
+if(plainPanorama){
+ el('walk').firstChild.nodeValue='下一站';
+ el('walk').onclick=e=>{e.preventDefault();shift(1)}
+}
+const tones=['初雪','晴日','灯雪','晚霞'],signs=['snow','sun','night','gold'];
+const orientations=['rotateY(0deg)','rotateY(-90deg)','rotateY(180deg)','rotateY(90deg)','rotateX(-90deg)','rotateX(90deg)'];
+const rad=Math.PI/180,limit=(n,a,b)=>Math.min(b,Math.max(a,n));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cleanState=()=>body.classList.contains('clean');
+let ready=false,requested=['balcony',0],key='balcony',sky=0,serial=0,first=true;
+let yaw=0,pitch=0,zoom=1,F=690,w=0,h=0,vy=0,vp=0,auto=0,anchors=[],sceneName='';
+let paintId=0,lastTime=0,noticeTimer=0,fade=null,suspended=false;
+const pos=new Map(),arrows=new Set();
+const hypot=Math.hypot;
+let pinch=null,drag=null;
+const label=k=>SCHOOL.spots[k].label;
+const qhash=(k,s)=>'#look='+k+'&w='+s;
+const chosen=(v,k)=>v.setAttribute('aria-current',String(v.dataset.k===k));
+const active=(v,k)=>v.setAttribute('aria-pressed',String(!!k));
+function notice(msg,life=2340){
+ clearTimeout(noticeTimer);const b=el('notice');b.textContent=msg;b.classList.add('now');
+ noticeTimer=setTimeout(()=>b.classList.remove('now'),life)
+}
+function nudge(dx,dy){
+ yaw=(yaw+dx+540)%360-180;
+ pitch=limit(pitch+dy,-88.6,88.6);
+ requestPaint()
+}
+function requestPaint(){if(!paintId)paintId=requestAnimationFrame(draw)}
+function metrics(){
+ w=base.clientWidth;h=base.clientHeight;
+ const a=w/Math.max(1,h);
+ const vfov=limit(2*Math.atan(Math.tan(.5*rad*SCHOOL.spots[key].f)/Math.max(.001,a))/rad,50,90);
+ F=h*.5/Math.tan(.5*rad*vfov)*zoom;
+ if(a>1.9)F=Math.max(F,w*.395*zoom);
+ base.style.perspective=F.toFixed(4)+'px';
+ requestPaint()
+}
+function draw(t){
+ paintId=0;
+ const dt=Math.min(.053,(t-(lastTime||t))/1000);lastTime=t;
+ const a=arrows.has('ArrowRight')-arrows.has('ArrowLeft'),b=arrows.has('ArrowUp')-arrows.has('ArrowDown');
+ if(!dial.open&&!document.hidden&&arrows.size)nudge(54*a*dt/zoom,40*b*dt/zoom);
+ if(!document.hidden&&!dial.open&&auto){
+  const v=Math.min(auto,dt*9.7);
+  nudge(v,0);auto-=v;if(auto<.001)spin(false);
+ }
+ if(Math.abs(vy)+Math.abs(vp)>.05&&!dial.open){nudge(vy*dt,vp*dt);vy*=Math.exp(-dt*7.65);vp*=Math.exp(-dt*7.65)}
+ cube.style.transform='translate3d(0,0,'+F.toFixed(4)+'px) rotateX('+pitch.toFixed(4)+'deg) rotateY('+yaw.toFixed(4)+'deg)';
+ const sp=Math.sin(rad*pitch),cp=Math.cos(rad*pitch);
+ const used=[];
+ for(const {b,az,elv} of anchors){
+  if(cleanState()||auto||zoom>1.9){b.hidden=true;continue}
+  const delta=rad*(az-yaw),u=Math.tan(rad*elv),z=cp*Math.cos(delta)+sp*u;
+  const x=w*.5+F*Math.sin(delta)/z,y=h*.5+F*(sp*Math.cos(delta)-cp*u)/z;
+  const clutter=used.some(([tx,ty])=>Math.abs(x-tx)<128&&Math.abs(y-ty)<64);
+  const occupied=x<66||x>w-91||y<(h<520?66:101)||y>h-(h<520?118:w<751?200:185);
+  b.hidden=z<=.1||clutter||occupied||used.length>=(w<720?2:3);
+  if(!b.hidden){b.style.left=x+'px';b.style.top=y+'px';used.push([x,y])}
+ }
+}
+function direction(k){
+ const from=SCHOOL.spots[key],to=SCHOOL.spots[k];
+ const target=k==='hua'?[0,0,1.2]:k==='pavilion'?[-164.61,73.34,1.823]:to.p;
+ const [dx,dy,dz]=target.map((v,i)=>v-from.p[i]);
+ const y=Math.atan2(dx,dy)/rad-from.theta;
+ let angle=Math.atan2(dz-.84,hypot(dx,dy))/rad;
+ if(key!=='bird'&&angle>-9)angle=-9.2;
+ if(key==='balcony'&&k==='hua')angle=-13.64;
+ if(key==='boya'&&k==='pavilion')angle=-10.31;
+ return [y,limit(angle,-62,34)]
+}
+function points(){
+ const list=SCHOOL.connect[key]||[];
+ el('spots').replaceChildren();
+ anchors=list.map(k=>{
+  const b=document.createElement('button');
+  b.className='arrow';b.setAttribute('aria-label','去'+label(k));b.hidden=true;
+  b.innerHTML=ico('go')+label(k);
+  b.onclick=()=>visit(k,sky);el('spots').append(b);
+  let [az,elv]=direction(k);return{b,az,elv}
+ })
+}
+function stop(){vy=vp=0;pinch=null;drag=null;pos.clear();arrows.clear();spin(false)}
+function sync(stay){
+ sceneName=label(key);
+ const ns=route.indexOf(key)+1;
+ el('scene').textContent=sceneName;
+ el('number').textContent=String(ns).padStart(2,'0')+' / '+route.length;
+ el('walk').href=plainPanorama?qhash(route[ns%route.length],sky):'./'+qhash(key,sky);
+ if(plainPanorama)el('walk').setAttribute('aria-label','下一站，'+label(route[ns%route.length]));
+ el('busy').classList.remove('now');
+ document.title=sceneName+' · '+tones[sky]+' · 情系华一';
+ base.setAttribute('aria-label',sceneName+'。拖动环视，按 R 回正。');
+ for(const b of $$('[data-k]'))chosen(b,key);
+ for(const b of $$('[data-season]'))active(b,+b.dataset.season===sky);
+ const a=$('#rail [aria-current=true]');
+ if(!stay)a?.scrollIntoView({behavior:first||reduced?'instant':'smooth',block:'nearest',inline:'center'});
+ if(!stay){yaw=0;pitch=SCHOOL.spots[key].elev;zoom=1;points()}
+ try{history.replaceState(null,'',qhash(key,sky))}catch{}
+ metrics()
+}
+function visit(k,s){
+ if(!route.includes(k)||!(s>=0&&s<4&&Number.isInteger(s)))return;
+ if(dial.open)dial.close();
+ el('notice').classList.remove('now');stop();
+ requested=[k,s];const id=++serial,was=ready&&key===k;
+ el('issue').hidden=true;
+ if(was&&sky===s){el('busy').classList.remove('now');return center()}
+ const name=label(k);
+ el('busy').textContent=(was?'换到'+tones[s]:'去'+name)+'…';el('busy').classList.add('now');
+ const img=new Image();img.decoding='async';
+ const fail=()=>{if(id===serial){el('busy').classList.remove('now');el('issue').hidden=false}};
+ img.onerror=fail;
+ img.onload=()=>{
+  if(serial!==id)return;
+  const n=img.naturalWidth/3;
+  if(!n||img.naturalHeight!==n*2)return fail();
+  try{
+   const faces=[];
+   for(let i=0;i<6;i++){
+    const c=document.createElement('canvas');c.width=c.height=n;c.className='face';
+    const ctx=c.getContext('2d',{alpha:false});
+    if(!ctx)throw Error('2D canvas is not available');
+    ctx.drawImage(img,i%3*n,Math.floor(i/3)*n,n,n,0,0,n,n);
+    c.style.transform=orientations[i]+' translateZ(-511.48px)';
+    faces.push(c)
+   }
+   const old=Array.from(cube.children);
+   cube.replaceChildren(...faces);
+   for(let c of old)c.width=c.height=1;
+   key=k;sky=s;ready=true;
+   sync(was);
+   if(!reduced&&base.animate){
+    fade?.cancel();fade=base.animate([{opacity:.56},{opacity:1}],{duration:was?360:245,easing:'ease-out'})
+   }
+   if(first){
+    if(plainPanorama&&arriveAt.has('dir')&&isFinite(+arriveAt.get('dir'))&&isFinite(+arriveAt.get('elev'))){
+     yaw=(+arriveAt.get('dir')-SCHOOL.spots[key].theta+540)%360-180;
+     pitch=limit(+arriveAt.get('elev'),-82,82);metrics()
+    }
+    notice(plainPanorama?'拖动转头，点地名换位置':matchMedia('(pointer:coarse)').matches?'拖动转头，双指缩放':'拖动转头，滚轮拉近。点地名去下一处',3110);
+    first=false
+   }
+  }catch(e){console.error(e);fail()}
+ };
+ img.src='a/p/'+k+'-'+s+'.webp'
+}
+function center(){
+ stop();yaw=0;pitch=SCHOOL.spots[key].elev;zoom=1;metrics()
+}
+function shift(n){visit(route[(route.indexOf(key)+n+route.length)%route.length],sky)}
+function spin(on){
+ auto=on?360:0;active(el('spin'),on);requestPaint()
+}
+function updatePair(){
+ let a=Array.from(pos.values());
+ pinch=a.length===2?{z:zoom,d:Math.max(2,hypot(a[1].x-a[0].x,a[1].y-a[0].y))}:null
+}
+base.onpointerdown=e=>{
+ if(e.button!==0||!ready)return;
+ el('notice').classList.remove('now');spin(false);vy=vp=0;
+ base.setPointerCapture(e.pointerId);
+ pos.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
+ drag=pos.size===1?{x:e.clientX,y:e.clientY}:null;
+ updatePair()
+};
+base.onpointermove=e=>{
+ const before=pos.get(e.pointerId);if(!before)return;
+ const u={x:e.clientX,y:e.clientY,t:e.timeStamp};pos.set(e.pointerId,u);
+ if(pos.size===1){
+  const a=-Math.atan((u.x-before.x)/F)/rad,b=Math.atan((u.y-before.y)/F)/rad;
+  if(drag&&hypot(u.x-drag.x,u.y-drag.y)>5)drag=null;
+  nudge(a,b);
+  const dt=limit((u.t-before.t)/1000,.009,.084);
+  if(!reduced){vy=limit(vy*.56+.44*a/dt,-134,134);vp=limit(vp*.56+.44*b/dt,-93,93)}
+ }else if(pos.size===2&&pinch){
+  const [x,y]=pos.values();
+  zoom=limit(pinch.z*hypot(x.x-y.x,x.y-y.y)/pinch.d,.77,3.15);
+  metrics()
+ }
+};
+function up(e){
+ const a=pos.get(e.pointerId);
+ if(!a)return;
+ if(e.timeStamp-a.t>65||e.type!=='pointerup'||drag)vy=vp=0;
+ if(drag&&cleanState()&&e.type==='pointerup')clean(false);
+ drag=null;pos.delete(e.pointerId);updatePair()
+}
+base.onlostpointercapture=base.onpointerup=base.onpointercancel=up;
+base.onwheel=e=>{e.preventDefault();spin(false);zoom=limit(zoom*Math.exp(-e.deltaY*.0015),.77,3.15);metrics()};
+base.ondblclick=()=>center();
+function clean(flag){body.classList.toggle('clean',flag);if(flag)notice('轻点画面恢复按钮');requestPaint()}
+function menu(){
+ if(dial.open)return;
+ stop();el('issue').hidden=true;dial.showModal();
+ const choice=$('#library [aria-current=true]');
+ if(choice){choice.focus({preventScroll:true});choice.scrollIntoView({block:'center'})}
+}
+function music(){
+ const audio=el('bgm'),on=audio.paused;
+ if(on){audio.volume=.54;audio.play().catch(()=>notice('音乐没有加载，请检查文件'))}
+ else audio.pause()
+}
+function soundUI(){
+ const on=!el('bgm').paused;
+ active(el('music'),on);setIcon($('#music i'),on?'audio':'quiet');
+ el('music').setAttribute('aria-label',on?'关闭音乐':'打开音乐')
+}
+function full(){
+ if(document.fullscreenElement)return document.exitFullscreen().catch(()=>{});
+ if(!document.documentElement.requestFullscreen)return notice('这个浏览器里可以横过来看');
+ document.documentElement.requestFullscreen().catch(()=>notice('可以使用浏览器的全屏功能'))
+}
+function tile(k){
+ return '<button data-k="'+k+'"><img alt="" draggable="false" src="a/t/'+k+'.webp"><span>'+label(k)+'</span></button>'
+}
+function mount(){
+ el('seasons').innerHTML=tones.map((t,i)=>'<button data-season="'+i+'" aria-label="'+t+'" title="'+t+'" aria-pressed="'+(i===0)+'">'+ico(signs[i])+'<span>'+t+'</span></button>').join('');
+ rail.innerHTML=route.map(tile).join('');
+ el('library').innerHTML=SCHOOL.groups.map(([title,items])=>'<section><h3>'+title+'</h3><div class="row">'+items.map(tile).join('')+'</div></section>').join('');
+ icons();
+ for(const b of $$('[data-k]'))b.onclick=()=>visit(b.dataset.k,sky);
+ for(const b of $$('[data-season]'))b.onclick=()=>visit(key,+b.dataset.season);
+ if(!document.documentElement.requestFullscreen)el('full').hidden=true;
+ const actions={where:menu,choose:menu,close:()=>dial.close(),retry:()=>visit(...requested),previous:()=>shift(-1),next:()=>shift(1),music,center,spin:()=>spin(!auto),hide:()=>clean(true),full};
+ for(const [k,run] of Object.entries(actions))el(k).onclick=e=>{e.currentTarget.blur();run()};
+ rail.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollLeft+=e.deltaY}};
+ dial.onclick=e=>{if(e.target!==dial)return;let r=dial.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dial.close()};
+ window.addEventListener('resize',metrics);
+ window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||dial.open)return;
+  if(e.code.startsWith('Arrow')){
+   e.preventDefault();spin(false);
+   if(!arrows.has(e.code))nudge(({ArrowRight:2,ArrowLeft:-2})[e.code]||0,({ArrowUp:2,ArrowDown:-2})[e.code]||0);
+   arrows.add(e.code);requestPaint();return
+  }
+  if(e.repeat)return;
+  let f={Escape:()=>clean(false),KeyM:menu,KeyT:()=>visit(key,(sky+1)%4),KeyH:()=>clean(!cleanState()),KeyR:center,KeyA:actions.spin,KeyF:full,KeyV:music,BracketLeft:actions.previous,BracketRight:actions.next,Equal:()=>{zoom=Math.min(3.15,zoom*1.15);metrics()},Minus:()=>{zoom=Math.max(.77,zoom/1.15);metrics()}}[e.code];
+  if(f){f();e.preventDefault()}
+ });
+ window.addEventListener('keyup',e=>arrows.delete(e.code));window.addEventListener('blur',stop);
+ document.addEventListener('fullscreenchange',()=>setIcon($('#full i'),document.fullscreenElement?'small':'full'));
+ el('bgm').onplaying=el('bgm').onpause=soundUI;
+ document.addEventListener('visibilitychange',()=>{
+  const v=el('bgm');
+  if(document.hidden){stop();suspended=!v.paused;v.pause()}
+  else if(suspended){suspended=false;v.play().catch(soundUI)}
+ });
+ const opts=new URLSearchParams(location.hash.slice(1));const k=opts.get('look'),s=+opts.get('w');
+ metrics();
+ visit(route.includes(k)?k:'balcony',Number.isInteger(s)&&s>=0&&s<=3?s:0)
+}
+mount();
+</script>
+</body>
+</html>
