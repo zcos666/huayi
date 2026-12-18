@@ -220,7 +220,7 @@ function paperCard(mark,tag,headline){
  fill(g,55,150,970,2,'#bdc6bd');fill(g,55,1309,970,2,'#bdc6bd');
  text(g,headline,54,273,68,ink,serif,600,'left',970);
  text(g,'华中师大一附中',55,1387,32,ink,serif,600);
- text(g,'设计　21 级 22 班 张宇轩',1025,1386,27,soft,sans,500,'right');
+ text(g,'设计　21级22班张宇轩',1025,1386,27,soft,sans,500,'right');
  return {c,g};
 }
 function pillar(u){
@@ -546,7 +546,7 @@ function walkArt(t,bg,mark){
   else if(!tags.some(t=>t.i===points.length-1)){circle(g,X(px),Y(py),16,paper);circle(g,X(px),Y(py),11,verm)}
   g.restore();
   text(g,'华一校园　/　返校足迹',44,904,31,ink,serif,600);
-  text(g,'设计　21 级 22 班 张宇轩',44,943,23,soft);
+  text(g,'设计　21级22班张宇轩',44,943,23,soft);
   text(g,'布局参考 © OpenStreetMap contributors · ODbL',1084,907,22,soft,sans,400,'right');
   text(g,'openstreetmap.org/copyright',1084,942,21,soft,sans,400,'right');
   text(g,'华中师大一附中',1299,84,30,ink,serif,500,'center');

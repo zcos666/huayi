@@ -1404,19 +1404,20 @@ class Campus extends Walkabouts{
  interactive(dt){
   this.stepWeather(dt);this.passTime(dt);
   const a=this.walker;
-  let movement=this.welcome?{}:this.input.read(dt);this.climb7(dt);if(this.climbing7||this.currentPlay7?.lockMovement)movement={};
+  let movement=this.welcome?{}:this.input.read(dt);this.climb7(dt);if(a.fly)movement=this.airMoves8?.(dt,movement)||movement;if(this.climbing7||this.currentPlay7?.lockMovement)movement={};
   let q={snow:this.snow,night:this.night,time:this.time+20,feet:a.steps,steps:a.stepCount,props:[]};
   let fast=0;
   if(this.race){q.cam=this.updateRace(dt);fast=1}
   else if(this.act)this.visit(q,this.photo?0:dt);
   else if(this.guide){q.cam=this.updateRoute(this.photo?0:dt);fast=!!this.guide&&!this.guide?.paused}
   else{
+   if(this.stepWalk8?.(dt,movement)){q.cam=a.view();fast=!!this.escort8}else{
    if(a.fly&&Math.abs(this.flyScroll)>.052){
     let n=1-Math.exp(-dt*8);
     a.p[2]=clamp(a.p[2]+this.flyScroll*n,-1.495,245);
     this.flyScroll*=1-n
    }
-   const lastGround=a.p.slice();fast=+(a.tick(dt,movement,this.foot)>.004);this.checkDoor?.(lastGround,dt);
+   const lastGround=a.p.slice();fast=+(a.tick(dt,movement,this.foot)>.004);this.checkDoor?.(lastGround,dt);this.airPhysics8?.(dt,movement,lastGround);}
    q.cam=a.view()
   }
   
@@ -1787,7 +1788,7 @@ Object.assign(Campus.prototype,{
  composeInvite(photo,draft=photo.draft||markFor(this,photo)){
   const card=draft.card;
   photo.draft=draft;
-  const looks=[0,5,2,6,3,7].map(id=>'<option value="'+id+'" '+(draft.id===id?'selected':'')+'>'+coatTitle(id)+'</option>').join('');
+  const looks=[0,10,5,7,14].map(id=>'<option value="'+id+'" '+(draft.id===id?'selected':'')+'>'+coatTitle(id)+'</option>').join('');
   openSheet(this,'writeInvite','<div class="invitation"><div class="clueEditor"><div id="maskPhoto"><img alt="原始取景" draggable="false" id="findPhoto"><div id="cutbox"><i></i><i></i><i></i><i></i></div></div><div class="cutOptions"><span>拖动白框，选照片的一角</span><input type="range" id="cutWidth" min="18" max="86" aria-label="线索范围"></div></div><div class="cardInputs"><h2 id="panelTitle">约同学</h2><p>同学会先看到白框里的一角，再来找你。</p><div class="idRow"><input type="text" id="signature" placeholder="昵称，可不填" maxlength="10" autocomplete="off" aria-label="你的昵称" value="'+safeText(draft.name)+'"><select aria-label="选择你的校服" id="chooseSelf">'+looks+'</select></div><label for="giveHint">给同学一点提示</label><input type="text" id="giveHint" autocomplete="off" maxlength="28" placeholder="'+safeText(SCHOOL[draft.i].hint)+'" value="'+safeText(draft.hint)+'"><label for="whenSeen">见面后再读的话</label><input id="whenSeen" type="text" autocomplete="off" maxlength="38" placeholder="可以先留空" value="'+safeText(draft.note)+'"><p class="readers">邀请链接里会带上昵称、提示和留言。拿到链接的人都能看到，别写私密信息。</p><div class="finishPhoto"><button id="leaveInvite">返回</button><button id="makeClue" class="solid">生成邀请'+ico('go')+'</button></div></div></div>');
   const c=el('maskPhoto'),box=el('cutbox'),s=el('cutWidth');
   el('findPhoto').src=photo.original;
@@ -1894,7 +1895,7 @@ const CAMPUS_STOPS={
  night:{name:'学生公寓',key:'dorm',verb:'等一盏灯',hint:'在宿舍楼下，等晚自习的灯亮起。',to:'晚自习后回寝的人',here:'灯下'}
 };
 const campusCodes=Object.keys(CAMPUS_STOPS);
-const schoolAuthor='设计者　21级22班 张宇轩';
+const schoolAuthor='设计者　21级22班张宇轩';
 const wearIDs=[2,6,0,5,3,7,10,14];
 const readLocal=(key,def)=>{try{const t=localStorage.getItem('hy6.'+key);return t?JSON.parse(t):def}catch{return def}};
 const writeLocal=(key,value)=>{try{localStorage.setItem('hy6.'+key,JSON.stringify(value));return true}catch{return false}};
@@ -1918,7 +1919,7 @@ function preservePhotos(g){
  for(const id of g.stamps)if(!g.photos[id]&&CAMPUS_STOPS[id])g.photos[id]=snapshot(g,id);
  if(!writeLocal('photos',g.photos)&&!g.warned){g.warned=true;g.message('浏览器没有保存进度，喜欢的照片请先存好。',3500)}
 }
-function countLabel(g){return Math.min(g.stamps.size,3)+' / 3'}
+function countLabel(g){return g.stamps.size+' / 7'}
 function placeFor(g){
  const next=campusCodes.find(id=>!g.stamps.has(id));
  return g.stamps.size>=3?null:next
@@ -2229,7 +2230,7 @@ function usefulPosition(g){
  return {key:g.key||'balcony',cam:{p:c.p,at:c.at,fov:c.fov,fly:w.fly},sky:g.sky,
   wear:g.wear,pov:g.firstPerson,quality:g.quality,sound:g.sound.on,best:g.best||0,visited:true,asked:!!g.asked}
 }
-function arriveNote(g){
+function arriveNote(g){if(g.roadMap8)return;
  if(g.noteSoon){clearTimeout(g.noteSoon);g.noteSoon=0}
  if(g.stamps.size!==3||g.asked)return;
  g.asked=true;g.saveHere();
@@ -2241,7 +2242,7 @@ Object.assign(Campus.prototype,{
  installVisit(){
   this.photos=memories();this.stamps=new Set(Object.keys(this.photos));
   this.back=readLocal('walk',{});if(!this.back||typeof this.back!=='object')this.back={};
-  this.firstPerson=readLocal("preferEyes",true)!==false;this.wear=wearIDs.includes(this.back.wear)?this.back.wear:2;
+  this.firstPerson=readLocal("preferEyes",true)!==false;this.wear=canonical8(this.back.wear);
   this.lastLook=this.wear;this.asked=!!this.back.asked||this.stamps.size>3;
   this.visited=!!(this.back.visited||this.stamps.size);this.best=Number(this.back.best)||0;
   if(this.back.sound===false)this.setSound(false);
@@ -2297,7 +2298,7 @@ Object.assign(Campus.prototype,{
 
    this.returning=false;
    if(!this.stamps.size&&this.key==='balcony')this.showTask();
-   else if(this.stamps.size&&this.stamps.size<3)this.hint('接着走吧。点左上角可以看余下的任务。',2980)
+   else if(this.stamps.size&&this.stamps.size<3)this.hint('点左上角的地名，看看还能去哪儿。',2980)
   }else if(!this.directVisit){
    this.walker.go(this.arrivePoint('gate'));this.introAt=null;this.introClock=performance.now();
    this.showTask()
@@ -2338,7 +2339,7 @@ Object.assign(Campus.prototype,{
  showTask(){
   this.welcome=true;
   const c=el('firstBeat');
-  c.innerHTML=ribbon(this)+'<h2>下课了，去湖边吗？</h2><p>挑三个地方打卡。走完选一张返校照，写好明信片寄给老同学。</p><div class="thread"><b>红「華」</b><i></i><b>博雅湖</b><i></i><b>知行亭</b></div><button id="leadMe" class="inkButton">先找红「華」　<span>→</span></button><button id="justWalk" class="quietBtn">自己逛逛</button>';
+  c.innerHTML=ribbon(this)+'<h2>下课了，去湖边吗？</h2><p>跟着走一段，或自己看看校园。</p><div class="thread"><b>红「華」</b><i></i><b>博雅湖</b><i></i><b>知行亭</b></div><button id="leadMe" class="inkButton">先找红「華」　<span>→</span></button><button id="justWalk" class="quietBtn">自己逛逛</button>';
   c.hidden=false;document.body.classList.add('tasking');this.clearFeedback();this.hideStation();
   press('leadMe',()=>this.dismissTask(true));press('justWalk',()=>this.dismissTask(false))
  },
@@ -2574,7 +2575,7 @@ Object.assign(Campus.prototype,{
  },
  missionList(){
   let more=this.stamps.size>=3,next=placeFor(this);
-  const words=more?'三站走完了，想去哪儿都行。':'七处任选三处。完成动作就会留下照片。';
+  const words=more?'还想去哪里走走？':'想去哪儿就去哪儿，完成小事还能留张照片。';
   let rows=campusCodes.map(id=>{
    const a=CAMPUS_STOPS[id],done=this.stamps.has(id);
    return '<div class="stopRow '+(done?'done':next===id?'recommended':'')+'"><button data-spot="'+id+'"><img src="a/t/'+a.key+'.webp" alt=""><span><b>'+a.name+'</b><small>'+a.hint+'</small></span><em>'+(done?'✓':next===id?'去这里':'›')+'</em></button>'+(done?'<div class="stopOptions"><button data-card="'+id+'">看照片</button><button data-slip="'+id+'">寄明信片</button></div>':'')+'</div>'
@@ -2589,7 +2590,7 @@ Object.assign(Campus.prototype,{
   press('entireAlbum',()=>this.album())
  },
  changeCoat(back=false){
-  let cards=wearIDs.map((id,i)=>'<button data-wear="'+id+'" aria-pressed="'+(id===this.wear)+'"><img src="a/u7/'+id+'-2.webp" alt=""><b>'+coatTitle(id)+'</b></button>').join('');
+  let cards=[0,10,5,7,14].map((id,i)=>'<button data-wear="'+id+'" aria-pressed="'+(id===this.wear)+'"><img src="a/u7/'+id+'-2.webp?v=8" alt=""><b>'+coatTitle(id)+'</b></button>').join('');
   onPaper(this,'clothes','<h2 id="panelTitle">今天穿哪一套？</h2><div class="clothesGrid">'+cards+'</div><p class="rowHint" id="outfitStatus">换好后，下一张返校照就穿这一套。</p><button class="inkButton" id="wearIt">穿这套</button>');
   let which=this.wear;
   eventsFor('[data-wear]',b=>{
@@ -3020,7 +3021,7 @@ Object.assign(Campus.prototype,{
 const SIMPLE_TOUR={"names":["balcony","class","focus","stairs","east","west","court","hua","behind","plaza","pool","waterline","boya","arch","pavilion","couplet","sail","gate","sign","walkin","avenue","bird","science","art","dial","library","office","earth","field","stand","goal","gym","ball","path","meal","lunch","dorm"],"spots":{"balcony":{"p":[57.178,44.765,9.152],"elev":-6.35,"theta":-133.49,"f":67.98,"label":"三楼走廊"},"class":{"p":[59.099,48.318,9.103],"elev":-0.03,"theta":68.997,"f":75.19,"label":"临湖教室"},"focus":{"p":[60.633,45.31,9.147],"elev":-3.32,"theta":-126.919,"f":65,"label":"栏杆之间"},"stairs":{"p":[44.34,52.889,7.367],"elev":-18.45,"theta":-178.213,"f":76.22,"label":"楼梯间"},"east":{"p":[57.926,35.178,1.703],"elev":2.77,"theta":-107.419,"f":73.13,"label":"一号楼湖畔"},"west":{"p":[-52.045,45.293,12.766],"elev":-5.97,"theta":131.05,"f":65,"label":"四号楼走廊"},"court":{"p":[-79.61,63.199,1.681],"elev":8.33,"theta":82.885,"f":74.16,"label":"四、五号楼之间"},"hua":{"p":[1.5,-23.8,1.62],"elev":6.65,"theta":-3.606,"f":65,"label":"華字雕塑"},"behind":{"p":[-11.2,-10.68,1.59],"elev":13.06,"theta":46.361,"f":65.92,"label":"文化墙"},"plaza":{"p":[5.0,58.0,1.74],"elev":7.16,"theta":-3.366,"f":80.34,"label":"厚德广场"},"pool":{"p":[41.88,-7.71,1.727],"elev":3.4,"theta":42.209,"f":78.28,"label":"湖岸木台"},"waterline":{"p":[51.1,2.579,0.146],"elev":2.95,"theta":-92.889,"f":65,"label":"池畔倒影"},"boya":{"p":[-141.67,63.69,1.725],"elev":-1.3,"theta":-68.064,"f":65,"label":"博雅湖"},"arch":{"p":[-174.8871,101.8094,2.138],"elev":-4.92,"theta":96.897,"f":72.10000000000001,"label":"白石桥"},"pavilion":{"p":[-165.416,75.141,1.858],"elev":-5.18,"theta":124.433,"f":84.46000000000001,"label":"知行亭"},"couplet":{"p":[-164.437,62.977,1.652],"elev":4.55,"theta":0.132,"f":75.19,"label":"知行亭前"},"sail":{"p":[-156.492,38.512,1.907],"elev":-1.64,"theta":-10.354,"f":80.34,"label":"白帆水榭"},"gate":{"p":[-0.94,-124.516,1.751],"elev":0.92,"theta":2.228,"f":76.22,"label":"南大门"},"sign":{"p":[-11.846,-112.304,1.491],"elev":0.66,"theta":50.768,"f":83.43,"label":"校名石"},"walkin":{"p":[11.546,-105.017,1.758],"elev":2.86,"theta":-2.409,"f":74.16,"label":"南门内侧"},"avenue":{"p":[13.53,-79.624,1.689],"elev":4.36,"theta":-6.829,"f":65,"label":"棕榈树道"},"bird":{"p":[-56,-86,119],"elev":-31.23,"theta":38.089,"f":86.52,"label":"校园全景"},"science":{"p":[-2.117,106.234,1.742],"elev":16.57,"theta":3.412,"f":85.49000000000001,"label":"科教中心"},"art":{"p":[1.061,160.58,1.679],"elev":14.26,"theta":-2.394,"f":82.4,"label":"艺术中心"},"dial":{"p":[6.629,255.737,1.653],"elev":9.9,"theta":-147.516,"f":76.22,"label":"石书与日晷"},"library":{"p":[126.3185,134.5197,1.709],"elev":12.44,"theta":-38.041,"f":80.34,"label":"图书馆"},"office":{"p":[-123.3032,157.5604,1.687],"elev":14.4,"theta":46.608,"f":71.07000000000001,"label":"行政楼"},"earth":{"p":[-113.24,190.032,1.647],"elev":9.47,"theta":0.984,"f":71.07000000000001,"label":"地理园"},"field":{"p":[169.9232,135.4955,1.694],"elev":1.18,"theta":153.884,"f":75.19,"label":"蓝跑道"},"stand":{"p":[180.0617,75.2889,6.653],"elev":-4.7,"theta":52.563,"f":85.49000000000001,"label":"西看台"},"goal":{"p":[244.0204,85.0441,1.761],"elev":1.94,"theta":-64.802,"f":78.28,"label":"足球场"},"gym":{"p":[196.3214,35.0358,1.789],"elev":9.59,"theta":-159.032,"f":82.4,"label":"体育馆"},"ball":{"p":[82.4596,-58.7876,1.746],"elev":4.03,"theta":175.982,"f":71.07000000000001,"label":"篮球场"},"path":{"p":[122.8666,-70.7693,1.744],"elev":3.35,"theta":17.766,"f":79.31,"label":"石板路"},"meal":{"p":[272.7021,7.1674,1.713],"elev":11.29,"theta":91.47,"f":82.4,"label":"饮食中心"},"lunch":{"p":[299.23,4.6112,2.621],"elev":2.65,"theta":121.58,"f":79.31,"label":"一楼餐厅"},"dorm":{"p":[242.5485,-55.9966,1.674],"elev":10.76,"theta":161.675,"f":87.55,"label":"学生公寓"}},"groups":[["走廊出发",["balcony","class","focus","stairs","east","west","court"]],["来到广场",["hua","behind","plaza","pool","waterline"]],["博雅湖畔",["boya","arch","pavilion","couplet","sail"]],["从南门进来",["gate","sign","walkin","avenue","bird"]],["教学区",["science","art","dial","library","office","earth"]],["去操场",["field","stand","goal","gym","ball"]],["放学路上",["path","meal","lunch","dorm"]]],"connect":{"balcony":["hua","class","stairs","east"],"class":["balcony","stairs","focus"],"focus":["balcony","class","east"],"stairs":["east","balcony","class"],"east":["pool","plaza","stairs"],"west":["boya","court","plaza"],"court":["west","science","plaza"],"hua":["plaza","avenue","pool","behind"],"behind":["sign","hua","pool"],"plaza":["science","hua","east","west"],"pool":["hua","waterline","east"],"waterline":["hua","pool"],"boya":["pavilion","arch","sail","west"],"arch":["office","earth","pavilion","boya"],"pavilion":["boya","couplet","arch"],"couplet":["pavilion","sail"],"sail":["couplet","boya","behind"],"gate":["avenue","sign"],"sign":["walkin","gate"],"walkin":["avenue","sign","gate"],"avenue":["hua","gate","walkin"],"bird":["hua","boya","field","science","gate"],"science":["plaza","art","library","office"],"art":["dial","science","library"],"dial":["art","earth"],"library":["science","art","field"],"office":["arch","science","earth"],"earth":["office","arch","dial"],"field":["stand","goal","gym"],"stand":["field","goal"],"goal":["field","stand"],"gym":["field","ball","meal"],"ball":["gym","path"],"path":["ball","meal","dorm"],"meal":["lunch","gym","path"],"lunch":["meal","path"],"dorm":["meal","path"]}},PRINT_CAMS={"bell":{"p":[58.841747086728176,47.90760631014485,9.182],"at":[59.22444409876688,49.128805719322834,8.808],"fov":52.76956376714202,"fixH":true,"focus":1.146,"aperture":0.0012},"bell-clear":{"p":[59.57,48.868,9.179],"at":[66.888,50.493,9.03],"fov":59.62,"fixH":true,"focus":0,"aperture":0},"ripple":{"p":[-142.21230350478064,64.02714878477231,1.644],"at":[-144.84168278306393,64.53303178600314,1.518],"fov":27.238408571055096,"fixH":true,"focus":2.526,"aperture":0.00274},"ripple-clear":{"p":[-143.949,64.302,1.529],"at":[-163.92,73.298,0.815],"fov":42,"fixH":true,"focus":0,"aperture":0},"red":{"p":[57.83290615575134,46.34831866100408,9.243],"at":[57.13253777735988,45.64734107025509,9.108409688992651],"fov":34.33,"roll":0,"fixH":true,"focus":2.28,"aperture":0.00026},"red-clear":{"p":[57.13,44.794,9.109],"at":[0.42,-0.21,3.44],"fov":38.18,"fixH":true,"focus":0,"aperture":0},"seat":{"p":[-165.12366128223806,72.67510071050191,1.591],"at":[-162.55882508101132,73.9597116480534,1.224],"fov":39.86761396100669,"fixH":true,"focus":2.847,"aperture":0.0012},"seat-clear":{"p":[-164.579,64.258,1.531],"at":[-164.589,71.236,2.161],"fov":52.865,"fixH":true,"focus":0,"aperture":0},"meal":{"p":[305.9225696666923,0.974768999930292,2.702],"at":[307.14588935323786,2.2945185763689717,2.287],"fov":47.13016607745825,"fixH":true,"focus":1.637,"aperture":0.0012},"meal-clear":{"p":[306.26734331603285,2.2390123152131474,2.655],"at":[307.3169703268724,2.1874842828811345,2.235],"fov":42,"fixH":true,"focus":0,"aperture":0},"race":{"p":[175.39293229177352,137.83418832818018,1.032],"at":[171.646898878666,140.4355490620812,1.23],"fov":27.431604548558585,"fixH":true,"focus":4.55,"aperture":0.0012},"race-clear":{"p":[173.16192383861608,137.14715331201944,0.75],"at":[191.58160483285843,99.40175157789626,2.966],"fov":51.07,"fixH":true,"focus":0,"aperture":0},"night":{"p":[240.44130210980995,-55.69645866091736,1.2710000000000001],"at":[240.92672795799422,-56.56290836801276,1.3877332471444659],"fov":46.4,"roll":0,"fixH":true},"night-clear":{"p":[240.44130210980995,-55.69645866091736,1.2710000000000001],"at":[240.92672795799422,-56.56290836801276,1.3877332471444659],"fov":46.4,"roll":0,"fixH":true},"hua":{"p":[2.1676006287091405,-26.432966813003407,1.102],"at":[1.9743109824225131,-25.45342284286561,1.1579707352557556],"fov":39.3,"roll":0,"fixH":true},"hua-clear":{"p":[2.1676006287091405,-26.432966813003407,1.102],"at":[1.9743109824225131,-25.45342284286561,1.1579707352557556],"fov":39.3,"roll":0,"fixH":true}};
 function fallbackPrint(record,empty=false){
  const code=record.id==='red'&&record.key==='hua'?'hua':record.id;
- return {image:'a/memory/'+code+'-'+record.sky+'-'+(empty?9:record.wear)+'.webp'+(empty?'':'?v=7'),cam:PRINT_CAMS[code+(empty?'-clear':'')]}
+ return {image:'a/memory/'+code+'-'+record.sky+'-'+(empty?9:record.wear)+'.webp'+(empty?'':'?v=8'),cam:PRINT_CAMS[code+(empty?'-clear':'')]}
 }
 async function sparePhoto(g,record,empty,small){
  const {image,cam}=fallbackPrint(record,empty);
@@ -3063,7 +3064,7 @@ class SphereTour{
   this.g=g;const layer=this.layer=document.createElement('div');layer.id='liteScene';layer.setAttribute('aria-hidden','true');
   layer.innerHTML='<div id="liteStage"><div id="liteCube"></div></div><img id="liteActor" alt=""><img id="liteScenePrint" alt=""><div id="litePool"><div class="skiffLeft">'+SAIL_SVG+'</div><div class="skiffRight">'+SAIL_SVG+'</div></div>';
   el('view').before(layer);
-  this.students={ensure:ids=>Promise.all(ids.map(i=>picOf('a/u7/'+i+'-0.webp')))};
+  this.students={ensure:ids=>Promise.all(ids.map(i=>picOf('a/u7/'+i+'-0.webp?v=8')))};
   this.students.ensure([g.wear]).then(()=>g.dressed=true).catch(()=>{});
   let b=document.createElement('button');b.id='nearby';b.textContent='附近';el('walkUI').append(b);
   press('nearby',()=>this.around());
@@ -3130,7 +3131,7 @@ class SphereTour{
    }
   }
   const actor=g.wear+'-'+(race&&!race.finished&&Math.floor(race.m/1.97)%2?1:0);
-  if(this.coat!==actor){this.coat=actor;this.actor.src='a/u7/'+actor+'.webp'}
+  if(this.coat!==actor){this.coat=actor;this.actor.src='a/u7/'+actor+'.webp?v=8'}
   this.actor.hidden=g.firstPerson||w.fly||!!pose&&this.picture.classList.contains('visible');
   el('nearby').hidden=g.welcome||!!(g.guide||g.act||g.race||g.feedbackActive);
   if(race&&!race.finished)this.actor.style.translate='0 '+(-Math.abs(Math.sin(race.m*1.57))*6)+'px'
@@ -3187,7 +3188,7 @@ const LIGHT_ACTIONS={
   this.saveHere()
  },
  interactive(dt){
-  this.stepWeather(dt);this.input.read(dt);
+  this.stepWeather(dt);const mv8=this.input.read(dt);if(this.liteAir8)this.stepLiteAir8(dt,mv8);else if(this.escort8)this.stepWalk8(dt,mv8);
   const g=this.guide,a=this.act,r=this.race;
   if(g){
    if(!g.paused){
@@ -3255,9 +3256,9 @@ function frame7(g){
  const cam=g.frame?.cam||g.walker.view(),a=cam.at,b=cam.p;
  const e=g.walker.p;
  fstate.k=V[g.key]?g.key:Object.keys(V).reduce((a,k)=>Math.hypot(V[a].p[0]-e[0],V[a].p[1]-e[1])<=Math.hypot(V[k].p[0]-e[0],V[k].p[1]-e[1])?a:k,'gate');
- fstate.p=g.lightMode&&V[g.key]?V[fstate.k].p.slice():e.slice();
+ fstate.p=g.lightMode&&!g.liteAir8&&V[g.key]?V[fstate.k].p.slice():e.slice();
  if(g.lightMode&&!g.entered)fstate.p=g.door7?.near?[11.35,-109.28]:[7.62,-120.21];
- fstate.sky=g.sky;fstate.yaw=Math.atan2(a[0]-b[0],a[1]-b[1])/R;
+ fstate.sky=g.sky;fstate.yaw=g.liteAir8?g.walker.yaw/R:Math.atan2(a[0]-b[0],a[1]-b[1])/R;
  fstate.fov=clamp((cam.fov||65)*(cam.fixH?1:Math.min(1,(innerWidth/innerHeight/1.62)**.70)),26,109)
 }
 function miniDraw(){
@@ -3265,6 +3266,7 @@ function miniDraw(){
  const {w,h,g}=cv,f=fstate,p=f.p;
  const a=projection(p[0],p[1],w/199,w,h);
  drawBase(g,a,miniImg,true);
+ window.huayi?.roadMap8?.(g,a,f.p);
  locator(g,[w*.5,h*.5],f.yaw,Math.min(h*.49,w*.33),Math.min(5.4,w*.036),f.fov);
  const stop=window.huayi?.aim7,spot=stop&&V[CAMPUS_STOPS[stop]?.key];
  if(spot){
@@ -3439,7 +3441,7 @@ function choose(k,reveal=false){
  $('atShot').src=art['shot'+k];$('atShot').alt=label(k)+' · 取景示例';
  $('atArea').textContent=(floor[k]||g.title)+'　/　取景示例';
  $('atLabel').textContent=label(k);$('atRelative').textContent=d<3.5?'你在这里':'平面相距约 '+Math.max(1,Math.round(d))+' 米';
- $('atPreview').textContent=mapVerb(k);$('atTravel').hidden=!window.huayi.entered||!!window.huayi.lightMode||!sameSpot(k);
+ $('atPreview').textContent=mapVerb(k);$('atTravel').hidden=!window.huayi.entered||!!window.huayi.world.spot[k]?.fly;
  $('atSiblings').innerHTML=g.views.length<2?'':g.views.map(j=>'<button data-alt="'+j+'" aria-pressed="'+(k===j)+'">'+label(j)+'</button>').join('');
  if(reveal&&view.z>1.01)focusAt(k);else drawMap()
 }
@@ -3499,16 +3501,16 @@ dialog.addEventListener('keydown',e=>{
 function mapVerb(k){
  const h=window.huayi;
  if(!h.entered)return '回到南门';
- if(h.lightMode)return '走到这里';
- return sameSpot(k)&&!['hua','behind','west','focus'].includes(k)?'带我到附近':'去这里'
+ if(h.world.spot[k]?.fly)return '飞到这里';
+ return h.lightMode?'沿途看看':'带我走过去'
 }
 function depart(free){
  const h=window.huayi;
  end();if(!h.entered){h.promptDoor?.();return}
  if(h.currentPlay7)h.finishPlay7();
  if(h.welcome)h.dismissTask(false);
- const spot=sameSpot(pick);
- if(!h.lightMode&&!free&&spot&&CAMPUS_STOPS[spot].key===pick){h.nearStop7(spot);return}
+ if(!free&&!h.world.spot[pick]?.fly){h.walkTo8(pick);return}
+ h.exitWander8?.();
  h.teleport(pick)
 }
 async function setLayer(key){
@@ -3566,7 +3568,7 @@ $('atSave').onclick=async()=>{
    ctx.fillStyle='#162f40ec';ctx.fillRect(q-tw/2,r-22,tw,44);ctx.fillStyle='#fffae8';ctx.fillText(o.title,q,r)
   }
   ctx.fillStyle='#123449';ctx.textAlign='left';ctx.font='bold 43px "Songti SC",SimSun,serif';ctx.fillText('情系华一　·　汤逊湖校区',45,1806);
-  ctx.textAlign='right';ctx.font='24px sans-serif';ctx.fillText('游戏校园模型　/　21级22班 张宇轩　·　布局参考 © OpenStreetMap contributors',2265,1806);
+  ctx.textAlign='right';ctx.font='24px sans-serif';ctx.fillText('游戏校园模型　/　21级22班张宇轩　·　布局参考 © OpenStreetMap contributors',2265,1806);
   const h=window.huayi;end();savePaperFace(h,c.toDataURL('image/jpeg',.94),'情系华一 · 全校图.jpg',()=>{closeSheet(h);start(pick)})
  }catch{bt.textContent='点我重试'}finally{bt.disabled=false}
 };
@@ -3623,9 +3625,9 @@ const ui7={
  booth:svg7('<path d="M4 10v10h16V10M2 10l2.5-6h15l2.5 6c0 3-5 3-5 0 0 3-5 3-5 0 0 3-5 3-5 0 0 3-5 3-5 0ZM8 20v-5h5v5"/>'),
  check:svg7('<path d="m5 13 5 5 10-12"/>'),again:svg7('<path d="M5 8a8 8 0 1 1-1 7M5 3v5h5"/>')
 };
-const uniform7=id=>id&8?'冬装 · 小红标':(id&3)===2?'冬装 · 圆校徽':(id&3)===3?'现款秋装':'21 级秋装';
+const uniform7=id=>(id&3)===2?'冬装':id===5?'21级秋装':id===7?'现款秋装':'秋装';
 const grade7=id=>(id&4?'女生 · ':'男生 · ')+uniform7(id);
-const outfit7=(i,pose='front')=>'a/u7/'+i+'-'+pose+'.webp';
+const outfit7=(i,pose='front')=>'a/u7/'+i+'-'+pose+'.webp?v=8';
 function iconText7(id,ic,text,tip){
  const b=el(id);if(!b)return;
  b.innerHTML=ic+'<span>'+text+'</span>';b.setAttribute('aria-label',tip||text);
@@ -3812,8 +3814,7 @@ Object.assign(Campus.prototype,{
   this.sound.fx('灯',.29);this.saveHere();
   if(this.handleInvite7?.())return;
   if(this.desired7){const dest=this.desired7;this.desired7=null;this.toStation(dest);return}
-  this.hint(this.stamps.size>=3?'回来了，接着逛逛吧。':'欢迎回校。七处选三处，左上角翻照片。',3550);
-  if(!this.stamps.size)this.aim7='red'
+  this.aim7=null;this.beginOpen8()
  },
  environment7(q,dt){renderEntrance7(this,q);this.scenePlay7?.(q,dt)}
 });
@@ -3828,19 +3829,19 @@ chooseOnMap=g=>window.JourneyAtlas.open();
 function rules7(g){
  const n=g.stamps.size;
  onPaper(g,'sideMenu','<div class="codeHeader7"><h2 id="panelTitle">情系华一</h2><button id="openClass7">'+codeGlyph7+'进校码</button></div>'+
-  rule('我的返校照','seeMoments',n+' 张')+rule('人物与校服','dressRow',grade7(g.wear))+
+  rule('校园探索','exploreMore8','带路、听声音、穿风圈')+rule('我的返校照','seeMoments',n+' 张')+rule('人物与校服','dressRow',grade7(g.wear))+
   rule('约同学','planVisit',g.duoCount7?.()||'挥手、投石、同坐')+rule('校园拾趣','miniGames7','五个小游戏')+
   rule('晚言和晚云落','tinyBoats','两只纸船','coupleRow')+
   rule('操作说明','manual7',g.touch?'按键指引':'H')+
   rule('设置与制作信息','tune')+shortCredit());
- press('seeMoments',()=>g.album());press('tune',()=>infoSheet(g));press('dressRow',()=>g.changeCoat(true));
+ press('exploreMore8',()=>g.missionList());press('seeMoments',()=>g.album());press('tune',()=>infoSheet(g));press('dressRow',()=>g.changeCoat(true));
  press('manual7',()=>g.instructions());press('planVisit',()=>g.duoMenu7());press('tinyBoats',()=>g.toBoats());
  press('openClass7',()=>classLink7(g));press('miniGames7',()=>g.postcards7())
 }
 menuSheet=rules7;
 infoSheet=g=>{
  HY7.info(g);
- const help=$('#inside details.explain');if(help)help.innerHTML='<summary>怎么走</summary><p>右下角点开全校地图。每个地点都有取景照，点左上角看返校任务。想再学一次，打开「更多」里的「操作说明」。</p>';
+ const help=$('#inside details.explain');if(help)help.innerHTML='<summary>怎么走</summary><p>右下角点开全校地图。选个地点就能带路。点左上角找玩法，点右上角起飞。想再学一次，打开「更多」里的「操作说明」。</p>';
  el('viewPick').onchange=e=>g.view7(!!+e.target.value,false);
  const footer=$('#inside .settingsFooter');
  if(footer)footer.insertAdjacentHTML('beforebegin','<div class="tools7">'+(g.entered&&!g.lightMode?rule(g.walker.fly?'落到地面':'飞到空中','airView7','R'):'')+
@@ -3912,7 +3913,7 @@ Object.assign(Campus.prototype,{
  fallbackClock7(){
   if(this.fastLite7||this.ready||this.lightMode)return;
   const forced=new URLSearchParams(location.search).has('full');
-  const base=forced?17800:this.touch||wxBrowser?4830:7100;
+  const base=forced?44000:this.touch||wxBrowser?11200:13400;
   const left=base-Math.max(0,performance.now()-(this.startLoad7||performance.now()));
   this.fastLite7=setTimeout(()=>{this.fastLite7=null;if(!this.ready&&(this.pending||this.directVisit)&&!this.lightMode)this.no3D()},Math.max(250,left))
  },
@@ -3956,22 +3957,9 @@ Object.assign(Campus.prototype,{
   h.door7=!this.entered;h.aim7=this.aim7||null;
   this.back=h;writeLocal('walk',h);writeLocal('gate7',!!this.entered);this.keepTrail7?.()
  },
- showTask(){
-  this.welcome=true;this.clearFeedback();this.hideStation();
-  const box=el('firstBeat');
-  box.innerHTML='<figure class="clue7"><img src="a/k/balcony.webp" alt="旧照上的白柱、湖岸和红華"><figcaption>还记得这是哪一层吗？</figcaption></figure><div class="clueWords7"><h2>先刷脸，进校吧。</h2><p>七个地方，挑三处亲手打卡。洗好照片，寄一张给老同学。</p>'+
-   (this.duoQuery7||this.incoming7||this.card7?'<p class="rsvp7">同学给你留了邀请，进校后打开。</p>':'')+
-   '<button id="leadMe" class="inkButton">收下照片</button></div>';
-  box.hidden=false;document.body.classList.add('tasking');press('leadMe',()=>this.dismissTask())
- },
  dismissTask(){
   this.closeWelcoming();this.input.clear();this.keepHUD();this.fresh=true;
   this.saveHere();this.hintNext7?.();this.doorHUD7();JourneyAtlas.tick(this,true)
- },
- updateCount(){
-  const n=countLabel(this),k=el('marks');if(k.textContent!==n)k.textContent=n;
-  el('openmap').setAttribute('aria-label','返校任务 '+n);
-  el('openmap').classList.toggle('made',this.stamps.size>=3)
  },
  home(){
   this.finishPlay7?.();this.saveHere();this.hideHelp7?.();HY7.home.call(this);this.hudIcons7();
@@ -4011,45 +3999,7 @@ Object.assign(Campus.prototype,{
   if(!first&&!this.lightMode&&!this.dressed)this.ensureClass();
   if(notify)this.hint(first?'第一人称':'肩后视角',1510)
  },
- changeCoat(back=false,choose=null,wear=this.wear){
-  let sex=wear&4,style=wear&8?10:wear===5?0:(wear&3),angle=0;
-  const dress=s=>s===0&&sex===4?5:s|sex;
-  const from=this.page,done=typeof choose==='function'?choose:null;
-  const gender=switchControls7('sex7',[[0,'男生'],[4,'女生']],sex);
-  const styles=[[0,'21 级秋装'],[3,'现款秋装'],[2,'冬装 · 圆校徽'],[10,'冬装 · 小红标']];
-  onPaper(this,'wardrobe7','<div class="room7"><div class="model7"><img id="fit7" alt="校服预览" draggable="false"><button id="rotate7">'+ui7.again+'转身</button></div><div class="choose7"><h2 id="panelTitle">'+(done?'同伴穿哪套？':'今天穿哪套？')+'</h2>'+gender+
-   '<div id="garments7">'+styles.map(([v,l])=>'<button data-style7="'+v+'"><i></i><span>'+l+'</span><b>'+ui7.check+'</b></button>').join('')+'</div><button id="wearIt" class="inkButton">'+(done?'就这套':'穿这套')+'</button><small id="outfitStatus"></small></div></div>');
-  const image=el('fit7');let start=null;
-  const show=()=>{
-   let id=dress(style);
-   for(const bt of $$('[data-style7]')){
-    const k=+bt.dataset.style7;
-    bt.setAttribute('aria-pressed',String(k===style));bt.dataset.uniform=dress(k);
-    bt.firstElementChild.style.backgroundImage='url('+outfit7(dress(k))+')'
-   }
-   image.src=outfit7(id,['front','wave',0][angle]);image.alt=grade7(id);image.classList.toggle('fromBack',angle===2);
-   el('outfitStatus').textContent=angle===1?'侧面':angle===2?'背面':style===2||style===10?'藏青外套 · 红格纹帽里':style===3?'白色衣身 · 藏蓝袖':sex?'朱红袖 · 深色细线':'藏蓝袖 · 红白细条'
-  };
-  onTab7('sex7',s=>{sex=s;show()});eventsFor('[data-style7]',bt=>{style=+bt.dataset.style7;show()});
-  press('rotate7',()=>{angle=(angle+1)%3;show()});
-  image.onpointerdown=e=>{start=e.clientX;image.setPointerCapture(e.pointerId)};
-  image.onpointerup=e=>{if(start==null)return;angle=(angle+(e.clientX<start-10?2:1))%3;start=null;show()};
-  image.onpointercancel=()=>start=null;
-  show();
-  press('wearIt',async()=>{
-   const id=dress(style);if(done){done(id);return}
-   const ok=el('wearIt');ok.disabled=true;
-   if(this.r&&this.ready&&!this.firstPerson&&!this.lightMode){
-    try{await (this.r.students||new Students(this.r)).ensure([id])}catch{if(ok.isConnected){ok.disabled=false;el('outfitStatus').textContent='衣服还没载入，再试一次。'}return}
-   }
-   if(!ok.isConnected)return;
-   this.wear=id;this.lastLook=id;this.fresh=true;this.back={...this.back,wear:id};writeLocal('walk',this.back);
-   if(this.ready&&!this.lightMode){this.dressed=false;this.ensureClass()}
-   this.saveHere();closeSheet(this);
-   if(back&&from==='play')menuSheet(this);
-   else if(from==='play')this.hint(grade7(id),1800)
-  })
- },
+ changeCoat:wardrobe8,
  teleport(k,keep=false){
   if(!this.entered&&this.page==='play'){if(this.panel)closeSheet(this);this.promptDoor();return}
   if(!this.world.spot[k])return;
@@ -4074,12 +4024,12 @@ Object.assign(Campus.prototype,{
    }
    this.learn7('move');r.around()
   };
-  this.changeMode=()=>{if(!this.entered){this.promptDoor();return}this.teleport(this.walker.fly?(this.walker.lastPlace?.key||'balcony'):'bird')};
-  this.turn=(dx,dy)=>{if(!this.welcome&&!this.act&&!this.race){this.walker.turn(dx,dy);if(Math.abs(dx)+Math.abs(dy)>.003)this.learn7('look')}};
+  this.changeMode=Campus.prototype.changeMode.bind(this);
+  this.turn=(dx,dy)=>{if(this.liteAir8){this.walker.turn(dx,dy);return}if(!this.welcome&&!this.act&&!this.race){this.walker.turn(dx,dy);if(Math.abs(dx)+Math.abs(dy)>.003)this.learn7('look')}};
   this.touchScene=Campus.prototype.touchScene.bind(this);
   this.jumpToView=o=>{this.entered=true;LIGHT_ACTIONS.jumpToView.call(this,o)};
   const baseDraw=r.draw.bind(r);
-  r.draw=q=>{baseDraw(q);if(this.page!=='play')return;
+  r.draw=q=>{if(this.liteAir8&&this.page==='play'){this.drawLiteAir8(q.cam);el('nearby').hidden=true;return}baseDraw(q);if(this.page!=='play')return;
    if(!this.entered){el('nearby').hidden=this.welcome||this.door7.near}
    if(this.currentPlay7)el('nearby').hidden=true
   }
@@ -4102,7 +4052,7 @@ Object.assign(Campus.prototype,{
 // Hints point to controls. Their anchors are recomputed after every layout change.
 Object.assign(Campus.prototype,{
  enableHints7(){
-  this.coachKey7='keys7.'+(this.touch?'touch':'desktop');
+  this.coachKey7='keys8.'+(this.touch?'touch':'desktop');
   const saved=readLocal(this.coachKey7,{});
   this.called7=saved&&typeof saved==='object'?saved:{};
   this.coachMode7=!!this.called7.skip;
@@ -4119,18 +4069,23 @@ Object.assign(Campus.prototype,{
  hintNext7(){
   const now=performance.now();
   if(now<(this.coachAt7||0))return;this.coachAt7=now+79;
-  if(this.page!=='play'||this.panel||this.welcome||this.coachMode7||this.clean||this.guide||this.walker?.fly||this.currentPlay7||this.feedbackActive){this.hideHelp7();return}
+  if(this.page!=='play'||this.panel||this.welcome||this.coachMode7||this.clean||this.guide||this.escort8||this.nearSound8&&this.trackSound8===this.nearSound8.key||this.walker?.fly||this.currentPlay7||this.feedbackActive){this.hideHelp7();return}
   const w=this.walker,keys=this.called7,t=this.touch,l=this.lightMode,near=doorAim7(this);
   if(!w||!keys)return;
+  if(this.entered&&(this.pendingRoad8||this.branch8)){
+   if(!this.routeRest8)this.routeRest8=now;
+   if(now-this.routeRest8<3500){this.hideHelp7();return}
+  }else this.routeRest8=0;
   if(!l&&!keys.move&&(this.input.joy.some(n=>Math.abs(n)>.23)||[...this.input.keys].some(k=>/^Key[WASD]/.test(k))))this.learn7('move');
   if(!this.entered&&this.door7.scan||!this.entered&&this.door7.opened){this.hideHelp7();return}
   let def;
-  if(!this.entered&&near.close&&!keys.action&&near.aim)def=['action','act',t?'点这里刷脸':'按 E 或点这里刷脸'];
+  if(!this.entered&&near.close&&!this.door7.opened&&near.aim&&(keys.look||this.lookShown8||l))def=['action','act',t?'点这里刷脸':'按 E 或点这里刷脸'];
   else if(!keys.move)def=['move',l?'nearby':t?'stick':'keyDemo7',l?'轻点这里往前走':t?'推摇杆走路，推到底跑':'用这四个键走路，按住 Shift 跑'];
-  else if(!keys.look&&(!near.close||!near.aim||this.entered))def=['look','keyDemo7',t?'拖动这边看四周':'按住鼠标拖动，或用方向键转头'];
+  else if(!keys.look)def=['look','keyDemo7',t?'拖动这边看四周':'按住鼠标拖动，或用方向键转头'];
   else if(this.entered){
    if(this.cue&&!el('act').hidden&&!keys['act'+this.cue.id])def=['act'+this.cue.id,'act',t?'点这里互动':'按 E，做眼前的动作'];
-   else if(!keys.book)def=['book','openmap',t?'在这里翻打卡线索':'按 B 或点这里看线索'];
+   else if(!keys.fly)def=['fly','fly8',t?'点这里起飞，再点就落地':'按 R 起飞，再按一次落地'];
+   else if(!keys.book)def=['book','openmap',t?'点地名选路线和玩法':'按 B 或点地名选路线和玩法'];
    else if(!keys.map)def=['map','atMini',t?'点这里看全校':'按 M 或点这里看全校'];
    else if(!keys.sky)def=['sky','skyTap',t?'轻点换天气，长按可以选':'按 T 换天气，长按这里也能选'];
    else if(!keys.eyes)def=['eyes','eyesTap',t?'点这里换到肩后视角':'按 X 切换第一人称和肩后'];
@@ -4142,13 +4097,15 @@ Object.assign(Campus.prototype,{
   const show=el('coach7'),anchor=el(target),demo=el('keyDemo7');
   if(!anchor||anchor.hidden&&anchor!==demo){this.hideHelp7();return}
   if(this.coachLast7===code&&!show.hidden){
-   if(['book','map','sky','eyes','more'].includes(k)&&now-this.coachWhen7>4730){this.learn7(k);return}
+   if(k==='look'&&!this.entered&&near.close&&near.aim&&now-this.coachWhen7>2110){this.lookShown8=true;this.hideHelp7();return}
+   if(this.entered&&now-this.coachWhen7>(k==='look'?3250:4400)){this.learn7(k);return}
    return
   }
   this.coachLast7=code;this.displayCoach=k;this.coachWhen7=now;
   demo.hidden=target!=='keyDemo7';demo.className=k;
   if(!demo.hidden)demo.innerHTML=k==='move'?['W','A','S','D'].map(i=>'<kbd>'+i+'</kbd>').join(''):svg7('<path d="m6 8-4 4 4 4m12-8 4 4-4 4m-15-4h18"/><path d="M9 5l3-3 3 3m-6 14 3 3 3-3M12 2v20"/>');
   el('coachBox7').querySelector('span').textContent=txt;
+  show.dataset.lesson=this.entered?'':k==='move'?'1':k==='look'?'2':'3';
   show.hidden=false;
   const rect=anchor.getBoundingClientRect(),box=el('coachBox7'),bw=box.offsetWidth,bh=box.offsetHeight;
   if(!rect.width){this.hideHelp7();return}
@@ -4169,7 +4126,9 @@ Object.assign(Campus.prototype,{
    [l?'点「附近」':t?'左手摇杆':'W A S D',l?'走到相邻地点':t?'左右前后，推到底跑':'走路，按住 Shift 跑'],
    [t?'拖动右半边':'鼠标拖动 / 方向键','转头看四周'],
    [t?'地图左边的按钮':'E','刷脸、投石、坐下'],
-   [t?'左上角 / 小地图':'B / M','看任务 / 看全校'],
+   [t?'左上角 / 小地图':'B / M','探索 / 看全校'],
+   [t?'点「飞行」':'R / E / Q',t?'点一次起飞，长按升降键':'起降 / 上升 / 下降'],
+   [t?'点左上角地名':'J / F','听见华一 / 穿过风圈'],
    [t?'轻点「环境」':'T','切换天气，长按可选'],
    [t?'点「视角」':'X','第一人称 / 肩后'],
    [t?'右上角「更多」':'P / V','相册 / 声音'],
@@ -4240,8 +4199,8 @@ Object.assign(Campus.prototype,{
    return '<div class="stopRow '+(got?'done':next===id?'recommended':'')+'"><button data-spot="'+id+'"><img src="a/t/'+a.key+'.webp" alt=""><span><b>'+a.name+'</b><small>'+CARD7[id][1]+'</small></span><em>'+(got?'✓':next===id?'线索':'›')+'</em></button>'+
    (got?'<div class="stopOptions"><button data-card="'+id+'">看照片</button><button data-slip="'+id+'">寄明信片</button></div>':'')+'</div>'
   }).join('');
-  onPaper(this,'missions','<div class="taskHead"><h2 id="panelTitle">返校任务</h2><span>'+done+' / '+(done>3?7:3)+'</span></div><p class="rowHint">'+(done>=3?'三站走完了。还有想去的地方吗？':'七处任选三处，完成一件小事，留下一张照片。')+'</p>'+
-   (done>=3?'<button class="inkButton" id="entireAlbum">挑一张返校照</button>':'')+
+  onPaper(this,'missions','<div class="taskHead"><h2 id="panelTitle">七件校园小事</h2><span>'+done+' / '+7+'</span></div><p class="rowHint">'+(done===7?'七张照片都在相册里了。再逛逛别处吧。':'随便挑一件。走到现场，完成后会留下一张照片。')+'</p>'+
+   (done?'<button class="inkButton" id="entireAlbum">挑一张返校照</button>':'')+
    '<section class="tripList">'+rows+'</section><p class="rowHint">同一个地方只算一次。打卡之后，还能给同学寄张明信片。</p>');
   eventsFor('[data-spot]',b=>this.toStation(b.dataset.spot));eventsFor('[data-card]',b=>this.album(b.dataset.card));
   eventsFor('[data-slip]',b=>this.letters(b.dataset.slip));press('entireAlbum',()=>this.album())
@@ -4250,14 +4209,14 @@ Object.assign(Campus.prototype,{
   const a=CAMPUS_STOPS[id],c=CARD7[id];if(!a||!c||this.currentPlay7)return;
   this.clearFeedback();const i=campusCodes.indexOf(id),isHere=localStop7(this)===id;
   onPaper(this,'clues7','<div class="slip7"><img src="a/k/'+a.key+'.webp" alt="'+c[0]+' 取景照"><span>0'+(i+1)+' / 07</span></div><div class="clueHead7"><small>'+c[0]+'</small><h2 id="panelTitle">'+c[1]+'</h2></div><p class="rowHint">'+c[2]+'</p>'+
-   '<button id="nearStop7" class="inkButton">'+(!this.entered?'先到南门刷脸':isHere?'就在这里，试试看':c[3])+'</button><div class="clueExtra7"><button id="onlyMark7">地图上看</button><button id="nextPrint7">翻下一张</button><button id="allStops7">全部线索</button></div>');
+   '<button id="nearStop7" class="inkButton">'+(!this.entered?'先到南门刷脸':isHere?'就在这里，试试看':'带我走过去')+'</button><div class="clueExtra7"><button id="onlyMark7">地图上看</button><button id="nextPrint7">翻下一张</button><button id="allStops7">全部线索</button></div>');
   press('nearStop7',()=>{closeSheet(this);if(!this.entered){this.desired7=id;this.promptDoor();return}
-   if(isHere)this.action();else this.nearStop7(id)});
+   if(isHere)this.action();else this.walkTo8(a.key)});
   press('onlyMark7',()=>{this.aim7=id;closeSheet(this);JourneyAtlas.open(a.key)});
   press('nextPrint7',()=>this.toStation(campusCodes[(i+1)%campusCodes.length]));
   press('allStops7',()=>this.missionList())
  },
- nextStep(){this.clearFeedback();const next=targetOf7(this);if(this.stamps.size>=3||!next)this.album(this.lastStop);else this.toStation(next)},
+ nextStep(){this.clearFeedback();this.album(this.lastStop)},
  nearStop7(id){
   const c=CARD7[id],k=CAMPUS_STOPS[id]?.key;if(!k||!c)return;
   if(this.panel)closeSheet(this);
@@ -4406,16 +4365,16 @@ Object.assign(Campus.prototype,{
   if(old&&this.photos[id])this.archiveShot7?.(this.photos[id]);
   this.photos[id]=rec;preservePhotos(this);this.updateCount();
   this.aim7=campusCodes.find(k=>!this.stamps.has(k))||null;
-  if(!old&&before===2)this.sound.fx('重逢',.38,.12);
+  if(!old&&before===6)this.sound.fx('重逢',.38,.12);
   a.finishTimer=setTimeout(()=>{
    if(this.currentPlay7!==a)return;
    this.finishPlay7(true);this.clearFeedback();this.feedbackActive=true;
-   el('momentum').hidden=false;el('inkMark').textContent=CAMPUS_STOPS[id].name+'　'+this.stamps.size+' / '+(this.stamps.size>3?7:3);
-   el('goOn').textContent=before===2&&!old?'三站集齐，选照片':this.stamps.size>=3?'打开相册':'翻下一张线索';
+   el('momentum').hidden=false;el('inkMark').textContent=CAMPUS_STOPS[id].name+'　'+this.stamps.size+' / '+7;
+   el('goOn').textContent='看看返校照';
    el('thumbNew').src='a/t/'+rec.key+'.webp';
    this.makeThumb(id);this.saveHere();
    this.feedback=setTimeout(()=>{el('momentum').hidden=true;this.feedbackActive=false;this.fresh=true},4900);
-   if(!old&&before===2){this.asked=true;this.saveHere();this.hint('给下一个走到这里的人留句话吧。',4100)}
+   if(!old&&before===0){this.asked=true;this.saveHere();this.hint('把照片做成明信片，寄给老同学吧。',4100)}
   },this.lowMotion?240:810)
  },
  // A stamp can only be issued by the validated final state of the scene above.
@@ -5012,7 +4971,7 @@ const duoSites7={
  boya:{place:'博雅湖',title:'两颗石子',detail:'各投一颗石子，让两圈水纹碰个面。',key:'boya',img:'lake',saved:'落点'},
  pavilion:{place:'知行亭',title:'旁边给你留着',detail:'挑同一条长凳，一起转过头来。',key:'pavilion',img:'bench',saved:'座位'}
 };
-const guestLook7=i=>i===0?5:i===5?0:i^4;
+const guestLook7=i=>i===0?5:i===5?0:canonical8(i^4);
 const duoUrl7=(kind,sky)=>'a/walk7/'+kind+'-'+sky+'.webp';
 const roomIndex7=()=>{let a=readLocal('duet7',[]);return Array.isArray(a)?a.filter(x=>x&&/^[0-9a-f]{32}$/.test(x.id)&&Object.hasOwn(duoSites7,x.place)&&Number.isFinite(x.until)&&x.until>Date.now()).slice(0,48):[]};
 const secret7=id=>readLocal('duetKey7.'+id,'');
@@ -5313,7 +5272,7 @@ function duoWave7({g,r,side,game,controls,set,complete,clean,active}){
   caption.textContent=pos?'一号楼 · 三楼栏杆':'广场 · 红「華」旁';
   if(side){
    const code=pos?'waveUp':'waveDown';
-   friend.src=portraitRoot7+code+'-'+r.sky+'-'+r.wear[0]+'.webp';
+   friend.src=portraitRoot7+code+'-'+r.sky+'-'+r.wear[0]+'.webp?v=8';
    dot.classList.add('waitingWave7')
   }
   bar.style.width='0%';greet.disabled=true;hold.textContent='按住远望';
@@ -5369,8 +5328,8 @@ function duoChair7({g,r,side,game,controls,set,complete,clean,active}){
   view.src=duoUrl7('bench'+row,r.sky);
   a.hidden=b.hidden=true;
   const match=side&&r.a.x===row;
-  if(match||(!side&&sel)){a.src=portraitRoot7+'bench'+row+'-L-'+r.sky+'-'+r.wear[0]+'.webp';a.hidden=false}
-  if(side&&sel){b.src=portraitRoot7+'bench'+row+'-R-'+r.sky+'-'+r.wear[1]+'.webp';b.hidden=false}
+  if(match||(!side&&sel)){a.src=portraitRoot7+'bench'+row+'-L-'+r.sky+'-'+r.wear[0]+'.webp?v=8';a.hidden=false}
+  if(side&&sel){b.src=portraitRoot7+'bench'+row+'-R-'+r.sky+'-'+r.wear[1]+'.webp?v=8';b.hidden=false}
   txt.textContent='知行亭　/　'+places[row];
   const ok=sel&&(!side||match);agree.disabled=!ok;
   if(!sel)set(side?'同学留下的座位在「'+places[r.a.x]+'」。选好后，再点「一起拍」。':'先挑条长凳。点「一起拍」，给同学留出身旁的位置。');
@@ -5496,9 +5455,9 @@ async function getPlate7(g,r,k,active){
   }catch{ /* Fall back to a pre-rendered plate at this exact spot. */ }
  }
  if(!active())return null;
- if(wide)return picOf(portraitRoot7+k+'-'+r.sky+'-'+ids[Number(k==='down'||k==='waveDown')]+'.webp');
+ if(wide)return picOf(portraitRoot7+k+'-'+r.sky+'-'+ids[Number(k==='down'||k==='waveDown')]+'.webp?v=8');
  const key=k==='bench'?k+r.a.x:k;
- const [a,b]=await Promise.all(ids.map((id,i)=>picOf(portraitRoot7+key+(i?'-R':'-L')+'-'+r.sky+'-'+id+'.webp')));
+ const [a,b]=await Promise.all(ids.map((id,i)=>picOf(portraitRoot7+key+(i?'-R':'-L')+'-'+r.sky+'-'+id+'.webp?v=8')));
  const c=canvasOf(a.width+b.width,a.height),ctx=c.getContext('2d');ctx.drawImage(a,0,0);ctx.drawImage(b,a.width,0);return c
 }
 async function duoPicture7(g,r,alt,active){
@@ -5742,9 +5701,9 @@ Object.assign(Campus.prototype,{
  older7(){const a=readLocal('negatives7',[]);return Array.isArray(a)?a.slice(0,96).map(normalPhoto7).filter(Boolean):[]},
  transfer7(){
   const total=Object.keys(this.photos).length;
-  onPaper(this,'transfer7','<h2 id="panelTitle">返校记录</h2><p class="rowHint">这部设备有 '+total+' 处打卡。把照片的拍摄记录、校服和行走足迹带到另一台设备，可在那里重新洗照片。明信片草稿和接力卡留在本机。</p>'+
+  onPaper(this,'transfer7','<h2 id="panelTitle">返校记录</h2><p class="rowHint">这部设备有 '+total+' 处打卡。换设备也能接着走。带上照片记录、校服、足迹、收集的声音和飞行成绩，到那边还能重新洗照片。明信片草稿和接力卡留在本机。</p>'+
    '<button id="bring7" class="inkButton">导出记录</button><button id="chooseBackup7" class="quietBtn">从文件导入</button><input id="import7" hidden type="file" accept=".json,application/json"><details id="textRestore7"><summary>在微信里用文字转移</summary><p>复制旧手机上的记录，粘贴到新手机的方框里。</p><textarea id="paste7" maxlength="260000" aria-label="记录内容" placeholder="把记录粘贴在这里"></textarea><div class="two7"><button id="copyBackup7">复制本机记录</button><button id="loadPasted7">检查后导入</button></div></details><p class="rowHint" id="transferNote7" role="status"></p>');
-  const data=()=>JSON.stringify({game:'情系华一',ver:7,photos:Object.values(this.photos).map(normalPhoto7).filter(Boolean),past:this.older7(),wear:this.wear,track:tidyRoute7(this.path7)});
+  const data=()=>JSON.stringify({game:'情系华一',ver:7,photos:Object.values(this.photos).map(normalPhoto7).filter(Boolean),past:this.older7(),wear:canonical8(this.wear),sound:audioFile8(this),track:tidyRoute7(this.path7)});
   const msg=el('transferNote7');
   press('bring7',()=>{
    const url=URL.createObjectURL(new Blob([data()],{type:'application/json'}));goDownload(url,'情系华一-返校记录.json');setTimeout(()=>URL.revokeObjectURL(url),45000);
@@ -5759,11 +5718,12 @@ Object.assign(Campus.prototype,{
     const snaps=a.photos.map(normalPhoto7),past=a.past.map(normalPhoto7),route=tidyRoute7(a.track);
     if(snaps.some(x=>!x)||past.some(x=>!x)||new Set(snaps.map(r=>r.id)).size!==snaps.length)throw Error();
     const add=snaps.filter(x=>!this.photos[x.id]);
-    onPaper(this,'transfer7','<h2 id="panelTitle">合并返校记录？</h2><p class="rowHint">文件里有 '+snaps.length+' 处打卡，将新增 '+add.length+' 处。同地点的原照保留，导入的照片放进旧照。足迹分段接上。</p><label class="coatAgree7"><input id="wearBackup7" type="checkbox">同时换上'+grade7(a.wear)+'</label><button id="doMerge7" class="inkButton">确认合并</button><button id="cancelMerge7" class="quietBtn">取消</button>');
+    onPaper(this,'transfer7','<h2 id="panelTitle">合并返校记录？</h2><p class="rowHint">文件里有 '+snaps.length+' 处打卡，将新增 '+add.length+' 处。同地点的原照保留，导入的照片放进旧照。足迹分段接上，声音会合并，每条航线保留更快的成绩。</p><label class="coatAgree7"><input id="wearBackup7" type="checkbox">同时换上'+grade7(canonical8(a.wear))+'</label><button id="doMerge7" class="inkButton">确认合并</button><button id="cancelMerge7" class="quietBtn">取消</button>');
     press('cancelMerge7',()=>this.transfer7());press('doMerge7',()=>{
      for(const r of [...past,...snaps]){const ex=this.photos[r.id];if(!ex&&snaps.includes(r)){this.photos[r.id]=r;this.stamps.add(r.id)}else if(!ex||ex.ts!==r.ts)this.archiveShot7(r)}
      const existing=this.path7||[];this.path7=tidyRoute7([...route,...(existing.length?[null,...existing]:[])]);this.breakTrail7();this.dirty7=true;this.keepTrail7();
-     if(el('wearBackup7').checked){this.wear=this.lastLook=a.wear;if(!this.lightMode){this.dressed=false;this.ensureClass()}}
+     importAudio8(this,a.sound);
+     if(el('wearBackup7').checked){this.wear=this.lastLook=canonical8(a.wear);if(!this.lightMode){this.dressed=false;this.ensureClass()}}
      preservePhotos(this);this.updateCount();this.saveHere();this.aim7=placeFor(this);closeSheet(this);this.hint('已合并。点「更多」查看返校照。',3000)
     })
    }catch{msg.textContent='这份记录读不出来。请选择由游戏导出的原文件，或粘贴完整文字。'}
@@ -5902,7 +5862,7 @@ Object.assign(Campus.prototype,{
   if(this.feedbackActive){this.hideStation();pair.hidden=fun.hidden=act.hidden=true;this.hideHelp7();return}
   pair.hidden=!this.here7;fun.hidden=!this.extraHere7;
   if(!fun.hidden){
-   const label=({pillar:'读楹联',weather:'晴雪拼图',ear:'听一听',market:'逛义卖'})[this.extraHere7];
+   const label=({pillar:'读楹联',weather:'晴雪拼图',ear:'猜声音',market:'逛义卖'})[this.extraHere7];
    if($('#keepsakeHere7 span').textContent!==label)iconText7('keepsakeHere7',this.extraHere7==='market'?ui7.booth:icon('seal'),label)
   }
   const stamped=this.stamps.has(a);
@@ -5952,7 +5912,7 @@ async function welcomeCard7(g,lite){
  p.fillStyle='#17354a';writeLabel(p,'回华一看看吧。',54,1200,625,76,typeSong,650);
  p.fillStyle='#566874';writeLabel(p,lite?'长按识码进校　/　轻量全景':'长按识码进校　/　自由走动',59,1292,645,34,typeSans,500);
  p.fillStyle='#b4422f';p.fillRect(60,1360,5,31);
- p.fillStyle='#566874';writeLabel(p,'设计者　21级22班 张宇轩',84,1376,628,29,typeSans,500);
+ p.fillStyle='#566874';writeLabel(p,'设计者　21级22班张宇轩',84,1376,628,29,typeSans,500);
  p.drawImage(inviteCode(addr,320),728,1127);
  return c.toDataURL('image/png')
 }
@@ -5979,6 +5939,1235 @@ function classLink7(g,lite=false){
   savePaperFace(g,card,'情系华一·'+(lite?'轻量全景':'自由走动')+'.png',()=>classLink7(g,lite))
  })
 }
+
+
+// Canonical styles are also used by the legacy postcards. Room codes and old saves
+// keep their original valid IDs until they are worn again.
+function canonical8(id){
+ if(id===2||id===6)return id|8;
+ if(id===3)return 0;
+ return [0,5,7,10,14].includes(id)?id:0
+}
+function wardrobe8(back=false,choose=null,wear=this.wear){
+ let current=canonical8(wear),female=!!(current&4),lastGirl=current===7?7:5;
+ const from=this.page,done=typeof choose==='function'?choose:null;
+ const gender=switchControls7('sex7',[[0,'男生'],[4,'女生']],current&4);
+ const art=id=>'a/portrait8/'+((id&3)===2?'winter':id===7?'today':'autumn')+'.webp';
+ const coatText=id=>({0:'藏蓝袖 · 红白细条',5:'红袖 · 藏蓝细条',7:'藏蓝袖 · 红白细条',10:'藏青外套 · 红格帽里',14:'藏青外套 · 红格帽里'}[id]);
+ const front=id=>id&4?.32:-.29;
+ let yaw=front(current),aim=yaw,gesture=null,live=false,raf=0,last=-1,full=0,failed=false,token=0,ready=-1,stage=null;
+ const expand=svg7('<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>');
+ const bust=svg7('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');
+ const backlit=svg7('<path d="M4 6h4l1.7-2h4.6L16 6h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/><circle cx="12" cy="13" r="4"/>');
+ onPaper(this,'wardrobe7','<div class="room7 room8"><div class="model7" id="fitting8">'+
+  '<div id="lake8" class="lake8"><img id="lakePhoto8" alt="" draggable="false"></div>'+
+  '<div id="turn8" hidden><div class="shadow8"></div><img id="fit7" alt="" draggable="false"><div id="actor8"></div></div>'+
+  '<div class="dressTools8"><button id="body8">'+expand+'看全身</button><button id="zoom8" hidden></button><button id="rotate7" hidden>'+ui7.again+'转身</button></div></div>'+
+  '<div class="choose7"><h2 id="panelTitle">'+(done?'选一套校服':'今天穿哪套？')+'</h2>'+gender+
+  '<div id="garments7" role="group" aria-label="校服款式"></div><small id="outfitStatus" aria-live="polite"></small>'+
+  '<button id="wearIt" class="inkButton">'+(done?'就这套':'穿这套')+'</button></div></div>');
+ const view=el('fitting8'),shot=el('lakePhoto8'),fit=el('fit7'),dock=el('actor8'),body=el('turn8'),info=el('outfitStatus'),styles=el('garments7');
+ const repaint=()=>{
+  const role=grade7(current);
+  view.dataset.who=current;view.classList.toggle('girl8',female);
+  shot.alt='博雅湖边的'+role+' · 造型图';shot.src=art(current);
+  view.style.setProperty('--lake8','url('+art(current)+')');
+  const list=female?[5,7,14]:[0,10];
+  if(styles.dataset.sex!==String(female)){
+   styles.dataset.sex=String(female);styles.style.setProperty('--cuts',list.length);
+   styles.innerHTML=list.map(id=>'<button data-style7="'+(id&8?10:id===7?3:0)+'" data-uniform="'+id+'" title="'+coatText(id)+'"><i class="lake8 '+(female?'forHer8':'')+'"><img src="'+art(id)+'" alt="" draggable="false"></i><span>'+uniform7(id)+'</span><b>'+ui7.check+'</b></button>').join('');
+  }
+  for(const x of styles.children)x.setAttribute('aria-pressed',String(+x.dataset.uniform===current));
+  info.textContent=coatText(current);
+  if(full)begin()
+ };
+ const fallback=()=>{
+  const angle=Math.acos(Math.cos(yaw));
+  const pick=angle>2.42?'0':angle>1.13?'wave':'front';
+  const url=outfit7(current,pick);
+  if(fit.dataset.cache!==url){fit.src=fit.dataset.cache=url;fit.alt=grade7(current)+' · '+(pick==='0'?'背面':pick==='wave'?'回头':'正面')}
+  fit.hidden=false
+ };
+ const halt=()=>{
+  cancelAnimationFrame(raf);raf=0
+ };
+ const tick=ms=>{
+  raf=0;
+  if(!live||!full||!view.isConnected||ready!==current)return;
+  if(!gesture)yaw+=(aim-yaw)*Math.min(1,Math.max(.12,(ms-last)/102));
+  if(Math.abs(yaw-aim)<.001)yaw=aim;
+  if(!document.hidden&&(ms-last>(gesture||yaw!==aim?18:74)||last<0)){
+   last=ms;
+   const s=female?.938:1,h=Math.round(Math.min(1100,Math.max(360,view.clientHeight*Math.min(devicePixelRatio||1,2))));
+   const w=Math.max(1,Math.round(h*view.clientWidth/Math.max(1,view.clientHeight))),x=w/h;
+   const near=full===2,center=(near?1.414:.887)*s,extent=(near?Math.max(.778,.659/x):Math.max(2.005,.867/x))*s;
+   const distance=(near?2.98:4.89)*s,t=this.lowMotion?1.652:ms/1000;
+   const frame={cam:{p:[0,distance,center+(near?.058:.142)],at:[0,0,center],fixH:true,fov:360/Math.PI*Math.atan(x*.5*extent/distance)},time:t,sun:[.574,.646,.505],night:.083,snow:0};
+   const twist=-.56*Math.sin(yaw)*Math.max(0,Math.cos(.44*Math.acos(Math.cos(yaw))));
+   pose(frame,current,[0,0,0],yaw,{portrait:this.lowMotion,turn:twist,look:twist*.25,waiting:.43,grip:.995,gripSide:1,tuck:.86,eyes:twist*.6,swish:.097*Math.sin(t*.96),nod:-.028,smile:.831+.093*Math.sin(.75*t)});
+   try{
+    const canvas=stage.draw(frame,w,h);
+    if(!dock.contains(canvas))dock.replaceChildren(canvas);
+    fit.hidden=true;dock.hidden=false
+   }catch(_){live=false;failed=true;dock.hidden=true;fallback();el('zoom8').hidden=true;return}
+  }
+  if(!this.lowMotion||yaw!==aim||gesture)request()
+ };
+ const request=()=>{if(!raf&&live)raf=requestAnimationFrame(tick)};
+ const begin=async()=>{
+  halt();live=false;last=-1;const order=++token;dock.hidden=true;
+  fallback();info.textContent=coatText(current);body.classList.toggle('chest8',full===2);
+  if(failed)return;
+  try{
+   stage=this.turnStage8??=new MiniStage();
+   await stage.ensure([current]);
+   if(order!==token||!view.isConnected||!full)return;
+   live=true;ready=current;request()
+  }catch(_){
+   if(order!==token||!view.isConnected)return;
+   failed=true;full=1;body.classList.remove('chest8');el('zoom8').hidden=true;fallback()
+  }
+ };
+ const preview=mode=>{
+  full=mode;
+  body.hidden=!full;el('lake8').hidden=!!full;view.classList.toggle('turning8',!!full);
+  el('body8').innerHTML=full?backlit+'湖边照':expand+'看全身';
+  el('zoom8').hidden=!full||failed;el('zoom8').innerHTML=mode===1?bust+'近看':expand+'全身';
+  el('rotate7').hidden=!full;info.textContent=coatText(current);
+  if(mode)begin();else{token++;halt();live=false}
+ };
+ onTab7('sex7',s=>{
+  female=!!s;
+  if(current===5||current===7)lastGirl=current;
+  current=(current&3)===2?(female?14:10):(female?lastGirl:0);
+  if(!full)yaw=aim=front(current);repaint()
+ });
+ styles.onclick=e=>{const bt=e.target.closest('button[data-uniform]');if(!bt)return;
+  current=+bt.dataset.uniform;if(current===7||current===5)lastGirl=current;repaint()
+ };
+ press('body8',()=>{yaw=aim=front(current);preview(full?0:1)});
+ press('zoom8',()=>preview(full===1?2:1));
+ press('rotate7',()=>{
+  if(failed){aim=yaw=Math.abs(yaw)<1?1.61:yaw===1.61?Math.PI:front(current);fallback();return}
+  aim+=Math.PI*.5;if(this.lowMotion)yaw=aim;request()
+ });
+ body.onpointerdown=e=>{
+  if(gesture)return;e.preventDefault();body.setPointerCapture(e.pointerId);gesture={x:e.clientX,a:yaw,p:e.pointerId}
+ };
+ body.onpointermove=e=>{
+  if(!gesture||gesture.p!==e.pointerId)return;
+  aim=yaw=gesture.a+(e.clientX-gesture.x)*Math.PI*1.6/Math.max(60,view.clientWidth);
+  if(failed)fallback();else request()
+ };
+ body.onlostpointercapture=body.onpointercancel=body.onpointerup=()=>{gesture=null};
+ const resize=()=>{if(live){last=-1;request()}};window.addEventListener('resize',resize);
+ this.exitSheet7=()=>{token++;halt();live=false;window.removeEventListener('resize',resize);dock.replaceChildren()};
+ repaint();
+ press('wearIt',async()=>{
+  const id=current;if(done){done(id);return}
+  const ok=el('wearIt');ok.disabled=true;ok.textContent='换装中…';
+  if(this.r&&this.ready&&!this.firstPerson&&!this.lightMode){
+   try{await (this.r.students||new Students(this.r)).ensure([id])}catch{if(ok.isConnected){ok.disabled=false;ok.textContent='再试一次';info.textContent='衣服还没载入。'}return}
+  }
+  if(!ok.isConnected)return;
+  this.wear=id;this.lastLook=id;this.fresh=true;this.back={...this.back,wear:id};writeLocal('walk',this.back);
+  if(this.ready&&!this.lightMode){this.dressed=false;this.ensureClass()}
+  this.saveHere();closeSheet(this);
+  if(back&&from==='play')menuSheet(this);
+  else if(from==='play')this.hint(grade7(id),1800)
+ })
+}
+
+
+
+// Walking routes use the same collision solver and elevations as the joystick.
+const pathMeters8=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+function segment8(nav,a,b,s=.128){
+ const n=Math.max(1,Math.ceil(pathMeters8(a,b)/s)),p=a.slice();
+ for(let i=1;i<=n;i++)if(!nav.try(p,a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,false))return false;
+ return Math.abs(p[2]-b[2])<.137
+}
+function smoothRoad8(nav,arr){
+ if(arr.length<3)return arr;
+ const chain=[arr[0]];
+ for(let i=0;i<arr.length-1;){
+  let j=arr.length-1;
+  for(;j>i+1;j--)if(segment8(nav,arr[i],arr[j],.084)&&segment8(nav,arr[j],arr[i],.084))break;
+  i=j;chain.push(arr[j])
+ }
+ return chain
+}
+function findWalk8(nav,source,target,step=.95,limit=3500){
+ if(segment8(nav,source,target))return [source,target];
+ const scores=new Map(),heap=[],id=(i,j,z)=>i*1048576+j*256+Math.round(z*3);
+ function push(rec){
+  let i=heap.length;
+  while(i){
+   const up=(i-1)>>1;if(heap[up].f<=rec.f)break;
+   heap[i]=heap[up];i=up
+  }
+  heap[i]=rec
+ }
+ function pop(){
+  const rec=heap[0],tail=heap.pop();
+  if(heap.length){
+   let i=0;
+   while(i*2+1<heap.length){
+    let j=i*2+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;
+    if(tail.f<=heap[j].f)break;
+    heap[i]=heap[j];i=j
+   }
+   heap[i]=tail
+  }
+  return rec
+ }
+ push({p:source,i:0,j:0,c:0,f:0});
+ const moves=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
+ while(heap.length&&limit-->0){
+  const a=pop();
+  if(a.c>scores.get(a.key))continue;
+  const d=pathMeters8(a.p,target);
+  if(d<step*4&&segment8(nav,a.p,target,.081)){
+   const road=[target];for(let v=a;v;v=v.prev)road.push(v.p);
+   return smoothRoad8(nav,road.reverse())
+  }
+  for(const [dx,dy]of moves){
+   const i=a.i+dx,j=a.j+dy,x=source[0]+step*i,y=source[1]+step*j;
+   const z=nav.height(x,y,a.p[2]);
+   if(!Number.isFinite(z))continue;
+   const key=id(i,j,z),cost=a.c+step*(dx*dy?Math.SQRT2:1);
+   if(scores.has(key)&&scores.get(key)<=cost+.00001)continue;
+   const next=[x,y,z];if(!segment8(nav,a.p,next))continue;
+   const h=pathMeters8(next,target);
+   scores.set(key,cost);
+   push({key,p:next,i,j,c:cost,f:cost+h*1.077,prev:a})
+  }
+ }
+ return null
+}
+
+
+const ROAD8={"nodes":{"hua":[1.5,-23.8,0.092],"behind":[-11.2,-10.68,0.092],"plaza":[5,58,0.092],"balcony":[57.178,44.765,7.564],"focus":[60.633,45.31,7.564],"east":[57.926,35.178,0.092],"stairs":[44.34,52.889,5.729],"class":[59.099,48.318,7.567],"west":[-52.045,45.293,11.204],"pool":[41.88,-7.71,0.092],"court":[-79.61,63.199,0.092],"science":[-2.117,106.234,0.092],"art":[1.061,160.58,0.092],"dial":[6.629,255.737,0.092],"pavilion":[-165.416,75.141,0.321],"couplet":[-164.437,62.977,0.092],"boya":[-141.67,63.69,0.174],"arch":[-174.8871,101.8094,0.605267145511954],"sail":[-156.492,38.512,0.334],"office":[-123.3032,157.5604,0.092],"library":[126.3185,134.5197,0.092],"earth":[-113.24,190.032,0.092],"gate":[-0.94,-124.516,0.092],"sign":[-11.846,-112.304,0.092],"avenue":[13.53,-79.624,0.092],"walkin":[11.546,-105.017,0.092],"field":[169.9232,135.4955,0.092],"stand":[180.0617,75.2889,4.951],"goal":[244.0204,85.0441,0.092],"ball":[82.4596,-58.7876,0.092],"gym":[196.3214,35.0358,0.092],"path":[122.8666,-70.7693,0.092],"meal":[272.7021,7.1674,0.092],"lunch":[299.23,4.6112,1.021],"dorm":[242.5485,-55.9966,0.092],"belts":[-45.5,40.327,0.092],"westgate":[-11.12,-105,0.092],"step":[45.44,40.365,0.092],"echo":[-87.15,34.21,0.092]},"edges":[["balcony","step",[[57.178,45.78,7.564],[46.649,45.78,7.564],[46.649,53.38,5.729],[44.351,53.38,5.729],[44.351,45.78,3.909],[46.649,45.78,3.909],[46.649,53.38,2.089],[44.351,53.38,2.089],[44.351,45.78,0.269],[45.44,45.78,0.269]]],["west","belts",[[-52.12,45.78,11.204],[-44.351,45.78,11.204],[-44.351,53.38,9.369],[-46.649,53.38,9.369],[-46.649,45.78,7.549],[-44.351,45.78,7.549],[-44.351,53.38,5.729],[-46.649,53.38,5.729],[-46.649,45.78,3.909],[-44.351,45.78,3.909],[-44.351,53.38,2.089],[-46.649,53.38,2.089],[-46.649,45.78,0.269],[-45.5,45.78,0.269]]],["balcony","class",[[57.178,45.669,7.564],[59.157,45.669,7.564],[59.157,48.363,7.567]]],["walkin","avenue",[]],["avenue","hua",[[11.385,-45.304,0.092],[10.67,-44.589,0.092],[7.095,-41.729,0.092],[4.95,-31.004,0.092]]],["east","hua",[[48.841,35.499,0.092],[31.74,33.284,0.092],[31.18,23.8,0.092],[34.351,6.298,0.092],[33.41,-8.209,0.092]]],["hua","echo",[[-25.4,-18.67,0.092],[-32.55,-0.08,0.092],[-33.784,15,0.092],[-35.183,35.344,0.092]]],["echo","boya",[[-88.808,33.914,0.092],[-89.523,34.629,0.092],[-93.334,35.366,0.092],[-110.91,35.048,0.092],[-126.64,55.783,0.092],[-126.95,57.299,0.092]]],["boya","arch",[[-135.421,66.217,0.174],[-131.637,95.45,0.092],[-157.73,102.97,0.092],[-161.057,102.856,0.092]]],["arch","couplet",[[-179.263,101.527,0.092],[-179.263,85.797,0.092],[-181.365,80.632,0.092],[-174.93,72.052,0.092],[-173.691,71.685,0.092]]],["couplet","pavilion",[]],["meal","lunch",[]],["stand","goal",[[182.9217,99.5989,0.092],[169.9232,135.4955,0.092]]],["plaza","science",[[4.285,93.75,0.092]]],["science","art",[[0.85,158.612,0.092]]],["balcony","focus",[]],["balcony","stairs",[[47.794,46.72,7.564],[46.23,50.239,6.74294],[46.23,52.194,5.73697],[45.839,52.585,5.729]]],["step","east",[]],["step","plaza",[]],["east","pool",[[35.326,28.398,0.092],[38.716,-2.112,0.092]]],["echo","belts",[[-48.73,38.73,0.092]]],["belts","plaza",[]],["belts","behind",[[-21.77,21.117,0.092],[-17.25,1.907,0.092]]],["behind","hua",[]],["behind","pool",[[10.27,-11.81,0.092]]],["echo","court",[[-104.1,44.38,0.092],[-105.23,52.29,0.092],[-104.1,55.68,0.092]]],["sail","echo",[[-167.792,35.122,0.092],[-172.312,29.472,0.092],[-171.182,21.562,0.092],[-166.662,17.042,0.092],[-140.672,11.392,0.092],[-133.892,13.652,0.092]]],["sail","boya",[[-175.702,54.332,0.092],[-176.832,100.662,0.092],[-161.012,101.792,0.092],[-144.062,90.492,0.092],[-139.542,83.712,0.092],[-135.022,73.542,0.092],[-136.152,71.282,0.174]]],["sail","couplet",[[-175.702,54.332,0.092],[-174.572,57.722,0.092],[-172.312,59.982,0.092]]],["sail","pavilion",[[-175.702,54.332,0.092],[-174.572,57.722,0.092],[-165.532,69.022,0.321]]],["sail","hua",[[-167.792,35.122,0.092],[-172.312,29.472,0.092],[-171.182,21.562,0.092],[-166.662,17.042,0.092],[-1.682,-22.508,0.092]]],["court","boya",[[-137.24,64.329,0.174]]],["plaza","behind",[[-15.34,-1.89,0.092]]],["plaza","east",[]],["gate","sign",[]],["sign","westgate",[]],["gate","walkin",[]],["westgate","avenue",[[4.7,-88.05,0.092],[6.96,-86.92,0.092],[11.48,-82.4,0.092]]],["walkin","westgate",[[9.286,-102.757,0.092],[-9.924,-102.757,0.092]]],["walkin","ball",[[12.676,-102.757,0.092],[46.576,-73.377,0.092]]],["pool","hua",[]],["pool","ball",[[80.3,-52.91,0.092]]],["hua","ball",[[78.34,-56.57,0.092]]],["ball","path",[]],["path","dorm",[[122.8666,-95.6293,0.092],[126.2566,-97.8893,0.092],[177.1066,-113.7093,0.092],[226.8266,-61.7293,0.092]]],["ball","gym",[[115.2296,-28.2776,0.092],[157.0396,13.5324,0.092],[159.2996,19.1824,0.092]]],["path","gym",[[144.3366,-28.9593,0.092],[159.0266,18.5007,0.092]]],["east","gym",[[89.566,34.048,0.092],[90.696,35.178,0.092]]],["meal","dorm",[]],["gym","meal",[]],["gym","stand",[[203.1014,49.7258,0.092]]],["gym","field",[[203.1014,49.7258,0.092]]],["field","goal",[]],["art","dial",[[56.431,195.61,0.092],[65.471,196.74,0.092],[66.601,222.73,0.092]]],["science","library",[[72.463,125.444,0.092],[116.533,129.964,0.092]]],["library","field",[[147.7885,140.1697,0.092],[156.8285,144.6897,0.092]]],["library","east",[[127.4485,114.1797,0.092],[118.4085,78.0197,0.092],[103.7185,44.1197,0.092],[100.3285,42.9897,0.092],[59.6485,35.0797,0.092]]],["library","art",[[100.3285,140.1697,0.092],[86.7685,151.4697,0.092],[69.8185,169.5497,0.092]]],["art","earth",[[-89.339,203.52,0.092],[-96.119,203.52,0.092],[-102.899,200.13,0.092]]],["art","office",[[-76.909,169.62,0.092]]],["office","earth",[]],["arch","office",[[-161.3271,104.0694,0.092],[-127.4271,147.0094,0.092]]],["science","office",[]],["court","science",[[-37.8,72.239,0.092]]],["court","office",[[-114.64,77.889,0.092],[-118.03,77.889,0.092],[-119.16,80.149,0.092],[-119.16,103.879,0.092],[-127.07,114.049,0.092]]],["arch","earth",[[-161.3271,104.0694,0.092]]],["east","science",[[43.236,46.478,0.269],[4.816,88.288,0.092],[4.816,92.808,0.092]]],["meal","goal",[]],["path","meal",[[144.3366,-28.9593,0.092],[159.0266,18.5007,0.092],[161.2866,19.6307,0.092]]],["avenue","ball",[[51.95,-71.714,0.092],[55.34,-69.454,0.092]]],["westgate","hua",[[-11.12,-45.11,0.092],[-5.47,-40.59,0.092],[-4.34,-30.42,0.092]]]]};
+
+// A short hands-on entry, then a choice between an escort and wandering.
+const freeIcon8=svg7('<circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-2.6 6.4-6.4 2.6 2.6-6.4z"/>');
+const hearIcon8=svg7('<path d="M3 12v1m4-6v11m5-15v18m5-15v12m4-8v4"/>');
+const game8=Campus.prototype,prior8={};
+for(const k of ['readyForReturn','teleport','syncHUD','home','startPlay7','turn','arrival','setupLite7','startDoor7','missionList','toBoats','view7','updateFlight','saveHere','setWeather','step','changeMode','no3D','showTask','setSound'])prior8[k]=game8[k];
+const card8=(key,id,title,sub,icon8)=>'<button class="scene8" id="'+id+'"><img src="a/'+({bird:'portrait8/air',art:'portrait8/sound',hua:'portrait8/follow'}[key]||'k/'+key)+'.webp" alt=""><span><b>'+icon8+title+'</b><small>'+sub+'</small></span></button>';
+Object.assign(game8,{
+ readyForReturn(){
+  this.pace8='free';this.miles8={};this.tourReady8=false;
+  this.soundKeys8=new Set();
+  this.resumeAir8=new URLSearchParams(location.search).has('soar');this.initAir8?.();this.initEar8?.();
+  prior8.readyForReturn.call(this);
+
+  this.prepareRoam8()
+ },
+ prepareRoam8(){
+  if(this.tourReady8)return;
+  this.tourReady8=true;el('openmap').title='校园探索 B';
+  press('openmap',()=>{this.learn7('book');this.missionList()});
+  press('fly8',()=>{this.learn7('fly');this.changeMode()});
+  press('airGame8',()=>this.ringMenu8?.());
+  press('hear8',()=>this.listenMenu8?.());
+  document.addEventListener('keydown',e=>{
+   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.isComposing||shouldType(e)||this.page!=='play'||this.panel||window.HYMemories?.active?.())return;
+   if(this.currentPlay7)return;
+   let handled=true;
+   if(e.code==='KeyJ'&&this.entered)this.listenMenu8?.();
+   else if(e.code==='KeyF'&&this.entered)this.ringMenu8?.();
+   else if(e.code==='Space'&&this.escort8){
+    this.escort8.paused=!this.escort8.paused;this.paintRoad8(true)
+   }else if(e.code==='Escape'&&this.escort8){this.leaveRoute8(false)}
+   else if(e.code==='Escape'&&this.ring8){this.exitRings8?.()}
+   else handled=false;
+   if(handled){e.preventDefault();e.stopImmediatePropagation()}
+  },true)
+ },
+ startDoor7(){
+  this.exitWander8();document.body.classList.remove('awarded8','inAir8');
+  prior8.startDoor7.call(this);
+  this.aim7=null;this.pace8='free';
+  this.firstPerson=true;this.hudIcons7()
+ },
+ showTask(){
+  this.closeWelcoming();this.clearFeedback();this.hideStation();
+  if(this.entered)return;
+  this.input.clear(true);this.keepHUD();this.fresh=true;
+  this.coachAt7=0;this.coachLast7='';this.doorHUD7();this.hintNext7();
+  if(this.duoQuery7||this.incoming7||this.card7)this.hint('同学的邀请已收到，进校就能打开。',2800)
+ },
+ arrival(){
+  const flight=this.returning&&this.signedIn7&&!this.directVisit&&!this.shotMail7&&!this.duoQuery7&&!this.card7&&this.back?.cam?.fly?this.back.cam:null;
+  prior8.arrival.call(this);this.aim7=null;
+  if(!this.entered&&!this.called7?.move)this.showTask();
+  if(!this.entered&&this.coachMode7)this.promptDoor();
+  if(this.entered){
+   if(this.lightMode&&flight&&!this.panel&&[flight.p,flight.at].every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite))){
+    const w=this.walker,p=flight.p,[yaw,pitch]=facing(flight);
+    w.p=[clamp(p[0],-249,408),clamp(p[1],-220,265),clamp(p[2]-HEAD,27,211)];
+    w.yaw=yaw;this.startLiteAir8?.(this.key);w.p[2]=clamp(p[2]-HEAD,27,211);w.pitch=clamp(pitch,-1.446,-.287);
+    this.saveHere()
+   }else if(this.walker.fly&&this.lightMode&&!this.liteAir8)this.startLiteAir8?.(this.key);
+   if(this.resumeAir8&&!this.panel){
+    this.resumeAir8=false;if(!this.walker.fly)this.takeOff8?.();
+    try{const u=new URL(location.href);u.searchParams.delete('soar');history.replaceState(null,'',u)}catch(_){}
+   }
+  }
+  this.updateCount();this.hudIcons7();this.paintAir8?.()
+ },
+ beginOpen8(){
+  this.hideHelp7();this.coachAt7=performance.now()+650;
+  this.input.clear(true);this.walker.stop();this.saveHere();this.modeChoice8(true)
+ },
+ modeChoice8(first=false){
+  if(!this.entered){this.promptDoor();return}
+  let k=first?'hua':this.pendingRoad8||this.escort8?.entry[3]||legs8[this.key]?.[0]||'hua';
+  const intro=first?'欢迎回华一':'想怎么逛？';
+  const text=first?'先去看红「華」，再选去湖边还是上三楼。':'去'+roadLabel8(k)+'，随时可以自己接手。';
+  onPaper(this,'routePick8','<h2 id="panelTitle">'+intro+'</h2><div class="pick8">'+
+   card8(k,'walkWith8','跟着逛',text,icon('trail'))+
+   card8('bird','wanderAlone8','自由探索',this.lightMode?'沿途看全景，或飞到空中。':'自己走，或者起飞看看整座校园。',freeIcon8)+
+   '</div><p class="rowHint">点左上角的地名，随时换一种走法。</p>');
+  press('walkWith8',()=>{this.learn7('book');this.walkTo8(k)});
+  press('wanderAlone8',()=>{
+   closeSheet(this);this.leaveRoute8(false);this.hintNext7();
+   if(!this.coachMode7){this.coachAt7=performance.now()+340;this.hideHelp7()}
+   else this.hint('右上角可以起飞，右下角是全校地图。',2880)
+  })
+ },
+ updateCount(){
+  const w=this.walker,n=w?.fly?'飞行':this.escort8?'带路':'探索',k=el('marks');
+  if(k.textContent!==n)k.textContent=n;
+  const btn=el('openmap');btn.classList.remove('made');
+  const tag=(el('place').textContent||'校园')+' · 探索与带路';
+  if(btn.getAttribute('aria-label')!==tag)btn.setAttribute('aria-label',tag)
+ },
+ missionList(){
+  if(this.currentPlay7||this.welcome)return;
+  this.learn7('book');this.hideHelp7();
+  if(!this.entered){
+   onPaper(this,'startHelp8','<h2 id="panelTitle">从南门进校</h2><p class="rowHint">'+(this.lightMode?'点「走近闸机」，看向识别屏。':this.touch?'左手推摇杆，右手拖动画面。走到校名石两侧的闸机前。':'用 W A S D 走到校名石两侧的闸机前，拖动鼠标转头。')+'点「刷脸」后穿过闸机。游戏不会打开摄像头。</p><button id="practice8" class="inkButton">继续练习</button>');
+   press('practice8',()=>{closeSheet(this);this.coachMode7=false;this.called7={};this.coachAt7=0;this.coachLast7='';this.hintNext7()});
+   return
+  }
+  const spots=['hua','balcony','boya','pavilion','class','field','lunch','dorm'];
+  const heading='校园探索';
+  onPaper(this,'roamBook8','<div class="bookHead8"><h2 id="panelTitle">'+heading+'</h2><button id="freePick8">'+freeIcon8+'自己逛</button></div>'+
+   '<div class="picks8">'+card8('bird','skyPick8','穿过风圈','飞越校园 · 计时挑战',icon('fly'))+
+   card8('art','soundPick8','听见华一','校园合奏 · '+this.soundKeys8.size+' / '+(this.scores8?.length||8),hearIcon8)+'</div>'+
+   '<div class="leadHead8"><h3>带我去</h3><button id="allMap8">全校地图</button></div>'+
+   '<div class="nearList8">'+spots.map(k=>'<button data-go8="'+k+'"><img src="a/t/'+k+'.webp" alt=""><span>'+roadLabel8(k)+'</span></button>').join('')+'</div>'+
+   '<div class="more8">'+rule('七件校园小事','photoQuest8','返校照 '+this.stamps.size+' / 7')+
+   rule('校园拾趣','playOther8','五个小游戏')+rule('约同学','meetNow8','挥手、投石、同坐')+
+   (this.lightMode?rule('切到三维校园','resume3D8','自由行走'):rule('看走过的路','pathLog8','纪念票'))+'</div>');
+  eventsFor('[data-go8]',bt=>this.walkTo8(bt.dataset.go8));
+  press('freePick8',()=>{closeSheet(this);this.leaveRoute8(false);this.exitRings8?.(true)});
+  press('allMap8',()=>{closeSheet(this);JourneyAtlas.open()});
+  press('skyPick8',()=>this.ringMenu8?.());
+  press('soundPick8',()=>this.listenMenu8?.());
+  press('photoQuest8',()=>prior8.missionList.call(this));
+  press('playOther8',()=>this.postcards7());press('meetNow8',()=>this.duoMenu7());
+  press('pathLog8',()=>visitCard7(this));press('resume3D8',()=>this.upgrade8?.(false))
+ },
+ exitWander8(){
+  this.leaveRoute8(false);this.exitRings8?.(true);this.killLiteAir8?.();this.releaseAir8?.();
+  this.nearSound8=null;this.stopListening8?.()
+ },
+ home(){
+  if(this.liteAir8)this.land8(true);
+  this.exitWander8();prior8.home.call(this)
+ },
+ toBoats(){
+  if(this.liteAir8)this.land8(true);
+  this.exitWander8();prior8.toBoats.call(this)
+ },
+ teleport(k,keep=false){
+  this.exitWander8();
+  const v=prior8.teleport.call(this,k,keep);
+  if(this.lightMode&&this.walker.fly&&this.entered)this.startLiteAir8?.(k);
+  this.paintAir8?.();return v
+ },
+ startPlay7(id){
+  if(this.escort8)this.stopEscort8(true);
+  if(this.walker.fly)return;
+  this.hideHelp7();prior8.startPlay7.call(this,id)
+ },
+ turn(dx,dy){
+  if(this.escort8&&!this.escort8.lite){
+   const a=this.escort8;a.turn(dx,dy);this.walker.turn(dx,dy);
+   if(Math.abs(dx)+Math.abs(dy)>.003)this.learn7('look');return
+  }
+  prior8.turn.call(this,dx,dy)
+ },
+ syncHUD(){
+  if(this.escort8){
+   this.updateCount();this.hideStation();this.hideHelp7();this.stageStairs7();
+   for(const id of ['act','together7','keepsakeHere7','lightWalk7','slipPin','pairPin'])el(id).hidden=true;
+   this.recordPath7?.();JourneyAtlas.tick(this);this.cue=null;
+  }else prior8.syncHUD.call(this);
+  this.paintRoad8();this.paintAir8?.();this.tickEar8?.()
+ },
+ step(sec,now){
+  prior8.step.call(this,sec,now);
+  if(this.page==='play'&&this.frame&&!this.panel&&!document.hidden){
+   this.drawSky8?.(this.frame.cam);this.drawListener8?.(this.frame.cam)
+  }
+ }
+});
+
+
+// A visible take-off control on both rendering paths. Landing uses real walkable
+// ground in 3D, or the nearest panorama if the GPU isn't available.
+function nearLanding8(g,p,indoors=false){
+ let key='walkin',best=1e6;
+ for(const s of g.world.spots){
+  if(s.fly||!ROAD8.nodes[s.key]||(!indoors&&['class','stairs','focus','lunch','west'].includes(s.key)))continue;
+  const d=Math.hypot(p[0]-s.p[0],p[1]-s.p[1]);
+  if(d<best){best=d;key=s.key}
+ }
+ return key
+}
+function steer8(w,target,amount){
+ const v=V.sub(target,[w.p[0],w.p[1],w.p[2]+HEAD]);
+ w.yaw=approachAngle(w.yaw,Math.atan2(v[0],v[1]),amount);
+ w.pitch=lerp(w.pitch,clamp(Math.atan2(v[2],Math.hypot(v[0],v[1])),-.961,.93),amount)
+}
+Object.assign(Campus.prototype,{
+ initAir8(){
+  const btn=el('fly8');el('toolbar').insertBefore(btn,el('eyesTap'));btn.title='飞行 R';
+  btn.innerHTML=icon('fly')+'<span>飞行</span>';
+  const surface=document.createElement('canvas');
+  surface.id='ringCanvas8';surface.setAttribute('aria-hidden','true');surface.hidden=true;el('walkUI').prepend(surface);
+  const ui=document.createElement('section');ui.id='skyHUD8';ui.hidden=true;el('walkUI').append(ui);
+  ui.innerHTML='<div class="flightHead8"><button id="courseTitle8"></button><span id="ringCount8"></span><time id="watch8"></time><button id="stopCourse8" aria-label="结束挑战">'+icon("close")+'</button></div><div class="flightFoot8"><span id="target8"></span><button id="faceRing8">看向风圈</button><button id="pauseRing8">暂停</button></div>';
+  press('stopCourse8',()=>this.exitRings8?.());
+  press('courseTitle8',()=>this.ringMenu8?.());
+  press('faceRing8',()=>{const a=this.ring8;if(a){a.align=1;this.keepHUD()}});
+  press('pauseRing8',()=>this.toggleRing8?.());
+  const amp=el('aerialHUD8');amp.insertAdjacentHTML('beforeend','<button id="hq8" hidden>进三维</button>');
+  press('hq8',()=>this.upgrade8(true));
+  window.addEventListener('blur',()=>{if(this.ring8&&!this.ring8.paused)this.toggleRing8?.()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.ring8&&!this.ring8.paused)this.toggleRing8?.()})
+ },
+ upgrade8(air=false){
+  if(hasNoGraphics()){
+   if(this.panel)closeSheet(this);this.hint('这台设备暂时无法加载三维，仍然可以飞。',3250);
+   if(air&&!this.walker.fly)this.takeOff8();return
+  }
+  this.saveHere();const u=new URL(location.href);u.hash='';
+  u.searchParams.delete('lite');u.searchParams.set('full','1');u.searchParams.set('resume','1');
+  if(air)u.searchParams.set('soar','1');else u.searchParams.delete('soar');
+  location.href=u.href
+ },
+ updateFlight(){
+  prior8.updateFlight.call(this);this.paintAir8?.()
+ },
+ paintAir8(){
+  if(!this.walker)return;
+  const air=!!this.walker.fly,show=this.page==='play'&&!!this.entered&&!this.currentPlay7&&!this.welcome&&!this.guide&&!this.clean;
+  const b=el('fly8'),course=!!this.ring8;
+  b.hidden=!show;
+  if(b.dataset.mode!==String(air)){
+   iconText7('fly8',icon(air?'pin':'fly'),air?'落地':'飞行',air?'落地':'飞行');
+   b.title=(air?'落地':'飞行')+' R';b.dataset.mode=String(air);b.setAttribute('aria-pressed',String(air));
+   el('eyesTap').disabled=air
+  }
+  document.body.classList.toggle('inAir8',!!this.liteAir8&&air&&this.page==='play');
+  document.body.classList.toggle('ringGame8',course);
+  const hud=el('aerialHUD8');hud.hidden=!air||!show||course;
+  el('skyHUD8').hidden=!course||!show;
+  if(air&&show){
+   if(!course){
+    const label=(this.lightMode?'轻航 · ':'')+Math.round(this.walker.p[2]+HEAD)+' m'+(this.liteAir8?' · '+roadLabel8(this.liteAir8.land):'');
+    if(el('meters8').textContent!==label)el('meters8').textContent=label;
+    el('hq8').hidden=!this.liteAir8||!this.liteAir8.canSwitch
+   }
+   if(this.lightMode)el('nearby').hidden=true;
+  }
+ },
+ changeMode(){
+  if(!this.entered){this.promptDoor();return}
+  if(this.currentPlay7||this.panel||this.page!=='play'||this.welcome)return;
+  this.learn7('fly');this.walker.fly?this.land8():this.takeOff8()
+ },
+ takeOff8(quiet=false){
+  if(!this.entered)return;
+  this.stopEscort8(false);this.branch8=this.pendingRoad8=null;this.pace8='free';this.followCorner7=null;
+  this.breakTrail7();this.clearVisits();this.clearFeedback();this.input.clear(true);this.quietTip();this.hideHelp7();this.learn7('fly');
+  this.resetFollow();this.keepHUD();this.flyScroll=0;this.climbing7=false;
+  const w=this.walker;w.stop();this.takeBase8=w.p.slice();this.launch8=null;
+  if(this.lightMode){
+   if(!this.liteAir8)this.startLiteAir8(this.key);
+  }else if(!w.fly){
+   const pitch=w.pitch,az=w.yaw,z=w.p[2];
+   w.changeMode();this.launch8={t:0,z:w.p[2],target:Math.max(30,z+24),pitch,az};
+   if(['class','lunch','stairs','west','balcony','focus','pavilion','stand','art','science'].includes(this.key)){
+    w.p[2]=Math.max(w.p[2],25);w.height=w.p[2]+HEAD;this.launch8.z=w.p[2];this.reveal(.42,442)
+   }
+   if(this.lowMotion){w.p[2]=this.launch8.target;w.height=w.p[2]+HEAD;w.pitch=-.47;this.launch8=null}
+  }
+  this.updateFlight();this.fresh=true;this.saveHere();
+  if(!quiet){
+   this.sound.tone(396,750,.427,.037,.015);
+   this.hint(this.touch?'左手飞，右手拖动转向。按住升降键调高度。':'WASD 飞行 · E 升高 · Q 降低 · R 落地',3500)
+  }
+ },
+ land8(quiet=false){
+  const w=this.walker;if(!w?.fly)return;
+  this.input.clear(true);this.exitRings8?.(true);this.launch8=null;this.flyScroll=0;
+  const before=w.p.slice();let text='';
+  if(this.liteAir8){
+   const k=this.liteAir8.land||nearLanding8(this,before);
+   this.killLiteAir8();w.go(this.world.spot[k]);this.key=k;this.latest=null;
+   text='落在'+roadLabel8(k)
+  }else if(!this.lightMode){
+   const k=nearLanding8(this,w.p);
+   const p=w.nav.landing([w.p[0],w.p[1],HEAD+FLOOR],true,true)||ROAD8.nodes[k].slice();
+   const moved=dist2(before,p);
+   w.go({...gaze([p[0],p[1],p[2]+HEAD],w.yaw,clamp(w.pitch,-.18,.24),76),key:k});
+   if(w.fly)w.go(this.world.spot[k]);
+   this.key=k;
+   if(moved>3.5)text='落在附近的空地上'
+  }else{w.go(w.lastPlace||this.world.spot.walkin);this.key=w.place.key}
+  this.resetFollow();this.updateFlight();this.fresh=true;this.keepHUD();this.breakTrail7();
+  this.frame={cam:w.view(),snow:this.snow,night:this.night,time:this.time};
+  this.spot();this.saveHere();this.reveal(.45,340);
+  if(text&&!quiet)this.hint(text,2230)
+ },
+ airMoves8(dt,m){
+  if(this.ring8)return this.courseMoves8(dt,m);
+  if(this.launch8&&m.z)this.launch8=null;
+  return m
+ },
+ airPhysics8(dt,m,previous){
+  const w=this.walker;if(!w.fly||this.lightMode)return;
+  const t=this.launch8;
+  if(t){
+   if(Math.abs(w.pitch-t.pitch)>.071&&Math.abs(w.pitch-t.prevPitch)>.012)t.override=true;
+   t.t=Math.min(1,t.t+dt*.71);
+   const r=1-(1-t.t)**2.5;
+   w.p[2]=lerp(t.z,t.target,r);w.height=w.p[2]+HEAD;
+   if(!t.override)w.pitch=lerp(t.pitch,-.437,r);
+   t.prevPitch=w.pitch;if(t.t>=1)this.launch8=null
+  }
+  if(w.p[2]<.38){w.p[2]=.38;w.height=Math.max(w.height,HEAD+.38);w.vz=Math.max(0,w.vz)}
+  if(this.ring8)this.passRings8(dt,previous);
+  if(!this.lowMotion&&!this.ring8)w.roll=lerp(w.roll||0,clamp(-m.x*.035,-.04,.04),1-Math.exp(-dt*4.5))
+ },
+ releaseAir8(){
+  this.launch8=null;this.flyScroll=0;
+  this.paintAir8?.()
+ }
+});
+
+
+// Project the campus orthophoto and its wider surroundings into the actual
+// camera frustum. The fallback needs CSS compositing but no graphics context.
+function planeCSS8(cam,w,h,left,top,ratio,level=0){
+ const {vp:m}=cam;
+ const project=(x,y,z,i)=>m[0+i]*x+m[4+i]*y+m[8+i]*z+m[12+i];
+ const col=(X,Y,W)=>[(X+W)*w*.5,(W-Y)*h*.5,0,W];
+ const a=col(m[0]*ratio,m[1]*ratio,m[3]*ratio);
+ const b=col(-m[4]*ratio,-m[5]*ratio,-m[7]*ratio);
+ const c=col(project(left,top,level,0),project(left,top,level,1),project(left,top,level,3));
+ return 'matrix3d('+[...a,...b,0,0,1,0,...c].map(k=>+k.toFixed(8)).join(',')+')'
+}
+Object.assign(Campus.prototype,{
+ startLiteAir8(k){
+  if(!this.lightMode||this.liteAir8)return;
+  const w=this.walker,oldPlace=w.lastPlace||w.place,lo=w.p,base=k==='bird'||k==='waterline';
+  const h=Math.max(k==='bird'?111:57,lo[2]+HEAD),yaw=w.yaw;
+  w.p=[lo[0],lo[1],h-HEAD];w.fly=true;w.vx=w.vy=w.vz=0;w.roll=0;
+  w.pitch=base?-.753:-.74;w.yaw=yaw;
+  const scene=document.createElement('div');scene.id='airView8';scene.setAttribute('aria-hidden','true');
+  scene.innerHTML='<div class="mist8"></div><img id="fringe8" alt="" draggable="false"><img id="ground8" alt="" draggable="false"><div class="haze8"></div>';
+  el('view').before(scene);
+  this.liteAir8={oldPlace,scene,land:nearLanding8(this,w.p),sky:-1,canSwitch:!hasNoGraphics(),oldView:w.view};
+  w.view=()=>({...gaze([w.p[0],w.p[1],w.p[2]+HEAD],w.yaw,w.pitch,84,w.roll||0),fly:true});
+  this.updateFlight();this.drawLiteAir8(w.view())
+ },
+ killLiteAir8(){
+  const v=this.liteAir8;if(!v)return;
+  this.walker.view=v.oldView;v.scene.remove();this.liteAir8=null;
+  document.body.classList.remove('inAir8')
+ },
+ stepLiteAir8(dt,m){
+  const w=this.walker,a=this.liteAir8;
+  const last=w.p.slice(),move=this.airMoves8(dt,m);
+  const factor=1-Math.exp(-dt*(this.ring8?8:6.3)),{x,y,z,run}=move;
+  const e=(this.ring8?17.4:run?50:19.5)/Math.max(1,Math.hypot(x,y));
+  const c=Math.cos(w.yaw),s=Math.sin(w.yaw);
+  w.vx=lerp(w.vx,(s*y+c*x)*e,factor);w.vy=lerp(w.vy,(c*y-s*x)*e,factor);
+  w.vz=lerp(w.vz,z*e*(this.ring8?.815:.78),factor);
+  const zScroll=this.flyScroll*(1-Math.exp(-dt*6.8));this.flyScroll-=zScroll;
+  w.p[0]=clamp(w.p[0]+dt*w.vx,-249,408);
+  w.p[1]=clamp(w.p[1]+dt*w.vy,-220,265);
+  w.p[2]=clamp(w.p[2]+dt*w.vz+(zScroll||0),this.ring8?17:27,211);
+  w.pitch=clamp(w.pitch,-1.446,this.ring8?.53:-.287);
+  if(!this.lowMotion&&!this.ring8)w.roll=lerp(w.roll,-x*.059,factor);
+  if(this.ring8)this.passRings8(dt,last);
+  a.land=nearLanding8(this,w.p);this.key=a.land;
+  this.locationName='校园上空';el('place').textContent='校园上空';this.latest=this.key
+ },
+ drawLiteAir8(cam){
+  const a=this.liteAir8;if(!a)return;
+  const root=a.scene,w=innerWidth,h=innerHeight;
+  if(a.sky!==this.sky){
+   a.sky=this.sky;root.dataset.sky=String(a.sky);
+   const season=this.sky===0||this.sky===2?'Snow':'Day';
+   for(const [id,k] of [['fringe8','buffer'],['ground8','atlas']]){
+    const img=el(id);
+    img.onerror=()=>{img.onerror=null;if(k==='atlas')img.src='a/map.webp'};
+    img.src='a/map7/'+k+season+'.jpg'
+   }
+  }
+  const matrix=camera(cam,w,h);
+  el('fringe8').style.transform=planeCSS8(matrix,w,h,-654,686,1,-.2);
+  el('ground8').style.transform=planeCSS8(matrix,w,h,-299,308,.5);
+  const line=clamp(.5+Math.tan(this.walker.pitch)/matrix.B*.5,-.42,.82);
+  root.style.setProperty('--line8',(line*100).toFixed(2)+'%')
+ }
+});
+
+
+// Checkpoint planes are swept against every flight segment, so a long frame
+// cannot skip a hoop and hovering nearby never earns another one.
+const FLIGHTS8=[
+ {name:'南门放飞',id:'avenue',note:'直飞 · 练习升降',speed:.78,radius:12,points:[[12,-103,39],[12,-59,39],[10,-12,42],[7,34,48],[4,83,55],[2,134,65],[3,190,75],[4,247,81]]},
+ {name:'绕湖一圈',id:'boya',note:'转弯 · 白石桥折返',speed:.91,radius:11.7,points:[[42,-13,44],[-7,-11,44],[-53,-5,43],[-104,8,40],[-146,33,37],[-171,72,34],[-173,110,35],[-144,139,42],[-96,136,53],[-53,110,58],[-17,69,52],[3,18,43]]},
+ {name:'放学冲刺',id:'field',note:'俯冲 · 从操场回校门',speed:1.12,radius:10,points:[[286,-73,70],[275,-27,70],[266,19,64],[262,65,52],[239,110,40],[203,142,36],[155,148,44],[117,124,55],[88,76,59],[68,26,51],[42,-22,42],[15,-68,34],[10,-111,32]]}
+];
+const clock8=x=>(x<60?x.toFixed(1)+' 秒':Math.floor(x/60)+' 分 '+(x%60).toFixed(1)+' 秒');
+function courseData8(d){
+ return d.points.slice(1).map((p,i)=>{
+  const prev=d.points[i],next=d.points[Math.min(i+2,d.points.length-1)];
+  const n=V.norm(V.sub(next,prev)),right=V.norm(V.cross(n,[0,0,1])),up=V.cross(right,n);
+  return {p,n,right,up,r:d.radius}
+ })
+}
+function passedRing8(r,x,y){
+ const u=V.sub(x,r.p),v=V.sub(y,r.p),a=V.dot(u,r.n),b=V.dot(v,r.n);
+ if((a<0)===(b<0)||Math.abs(a-b)<.00001)return false;
+ const hit=V.mix(u,v,clamp(a/(a-b)));return V.len(hit)<=r.r
+}
+function screenPoint8(m,p,w,h){
+ const d=V.sub(p,m.p),f=V.dot(d,m.dir);
+ if(f<.18)return null;
+ return [(.5+.5*V.dot(d,m.r)/(m.A*f))*w,(.5-.5*V.dot(d,m.u)/(m.B*f))*h,f]
+}
+function drawHoop8(ctx,matrix,w,h,r,i,now,expiry=0){
+ const center=screenPoint8(matrix,r.p,w,h);if(!center||center[2]>235)return;
+ const scale=1+(expiry?1-expiry:0)*.46;
+ const rr=r.r*scale,rad=rr*h/(matrix.B*2*center[2]);
+ if(center[0]<-rad*1.7||center[0]>w+rad*1.7||center[1]<-rad*1.7||center[1]>h+rad*1.7)return;
+ const pt=t=>screenPoint8(matrix,V.add(r.p,V.add(V.mul(r.right,Math.cos(t)*rr),V.mul(r.up,Math.sin(t)*rr))),w,h);
+ ctx.save();ctx.globalAlpha=expiry||Math.min(1,Math.max(.18,1-center[2]/315))*(i===0?1:.68/(i*.77));
+ ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();let gap=true;
+ for(let j=0;j<=80;j++){
+  const p=pt(j*TAU/80);
+  if(!p){gap=true;continue}
+  ctx[gap?'moveTo':'lineTo'](p[0],p[1]);gap=false
+ }
+ const width=clamp(rad*.052,1.25,i?4:8);
+ ctx.strokeStyle=i?'#1b4f695c':'#6e440b69';ctx.lineWidth=width+3.8;ctx.stroke();
+ ctx.strokeStyle=i?'#77d6f9':'#fdb549';ctx.shadowColor=i?'#70e8ff':'#ffae2a';ctx.shadowBlur=12;ctx.lineWidth=width+1.44;ctx.stroke();
+ ctx.strokeStyle=i?'#e5faff':'#fffbd5';ctx.lineWidth=width*.47;ctx.stroke();ctx.shadowBlur=0;
+ if(!i){
+  ctx.fillStyle='#fffde3';
+  for(let j=0;j<21;j++){
+   const angle=j*TAU/21+now*.64,p=pt(angle);if(!p)continue;
+   const size=clamp(width*(.44+.33*(1+Math.sin(angle*4+now*3))),.89,6);
+   ctx.beginPath();ctx.arc(p[0],p[1],size,0,TAU);ctx.fill()
+  }
+ }
+ ctx.restore()
+}
+function glider8(ctx,w,h,m,game){
+ // Fold six triangular facets about the centre keel in perspective.
+ const s=Math.min(w,h)*.088,x=w*.5,y=h*.668,bank=game.bank,tip=game.tip;
+ const wings=[[0,1.8,0],[-1.28,-.68,.129],[1.28,-.68,.129],[-.128,-.379,.026],[.128,-.379,.026],[0,-.37,-.47],[0,.08,-.211]];
+ const scale=p=>{
+  const u=p[0]*Math.cos(bank)-p[2]*Math.sin(bank),v=p[2]*Math.cos(bank)+p[0]*Math.sin(bank);
+  const a=p[1]*Math.cos(tip)-v*Math.sin(tip),b=v*Math.cos(tip)+p[1]*Math.sin(tip);
+  const k=6/(6+a);return [x+s*u*k,y-s*(b+a*.38)*k]
+ };
+ const poly=(ids,fill)=>{
+  ctx.beginPath();ids.forEach((i,j)=>ctx[j?'lineTo':'moveTo'](...scale(wings[i])));ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle='#62401938';ctx.lineWidth=.74;ctx.stroke()
+ };
+ ctx.save();ctx.shadowBlur=4;ctx.shadowColor='#13344861';ctx.shadowOffsetY=3;
+ for(const i of [1,2]){
+  const [x,y]=scale(wings[i]),side=i===1?-1:1;
+  const trail=ctx.createLinearGradient(x,y,x,y+s*2.24);
+  trail.addColorStop(0,'#fffffaaa');trail.addColorStop(1,'#fffffa00');ctx.strokeStyle=trail;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+side*s*.48,y+s*.44,x+side*s*1.05+bank*s*2.4,y+s*2.23);ctx.stroke()
+ }
+ poly([0,5,3],'#d9bb8b');poly([0,4,5],'#9a7958');poly([0,1,3],'#fff0ce');poly([0,4,2],'#fffdf2');
+ ctx.shadowBlur=0;ctx.restore()
+}
+Object.assign(Campus.prototype,{
+ ringMenu8(){
+  if(!this.entered||this.currentPlay7)return;
+  const list=FLIGHTS8.map((d,i)=>{
+   const best=Number(readLocal('air.best8.'+d.id,0));
+   return '<button data-course8="'+i+'"><img src="a/k/'+d.id+'.webp" alt=""><span><b>'+d.name+'</b><small>'+d.note+' · '+(d.points.length-1)+' 圈</small></span><strong>'+(best>0?clock8(best):'出发')+'</strong></button>'
+  }).join('');
+  const hint=this.touch?'拖动画面转向，往上看就爬升。左手推摇杆能加速或侧移。':'拖动鼠标或按方向键转向。抬头爬升，低头俯冲，按 W 加速。';
+  onPaper(this,'ringMenu8','<h2 id="panelTitle">穿过风圈</h2><p class="rowHint">纸飞机会自己往前飞，依次穿过金色风圈。'+hint+'</p><div class="airList8">'+list+'</div><button id="justAir8" class="inkButton">'+(this.walker.fly?'继续自由飞行':'只想飞一会儿')+'</button>');
+  eventsFor('[data-course8]',b=>{closeSheet(this);this.flyRings8(+b.dataset.course8)});
+  press('justAir8',()=>{closeSheet(this);this.exitRings8(true);if(!this.walker.fly)this.takeOff8()})
+ },
+ flyRings8(i){
+  const d=FLIGHTS8[i];if(!d)return;
+  this.exitRings8(true);if(!this.walker.fly)this.takeOff8(true);
+  this.launch8=null;this.stopEscort8(false);this.input.clear(true);
+  const w=this.walker,start=d.points[0];
+  w.stop();w.p=[start[0],start[1],start[2]-HEAD];w.height=start[2];w.vx=w.vy=w.vz=0;w.eyeOffset=0;
+  w.fov=85;w.still=false;w.roll=0;steer8(w,d.points[1],1);
+  this.ring8={i,d,index:0,rings:courseData8(d),elapsed:0,time:0,paused:false,bank:0,tip:0,prev:w.yaw,ready:1.72,align:0,hits:[]};
+  el('courseTitle8').textContent=d.name;el('pauseRing8').textContent='暂停';
+  this.fresh=true;this.keepHUD();this.paintAir8();this.reveal(.43,348);this.sound.tone(514,690,.175,.049,.05)
+ },
+ toggleRing8(){
+  const a=this.ring8;if(!a)return;
+  a.paused=!a.paused;el('pauseRing8').textContent=a.paused?'继续':'暂停';
+  const w=this.walker;w.vx=w.vy=w.vz=0;this.input.clear(true);this.keepHUD()
+ },
+ exitRings8(quiet=false){
+  if(!this.ring8)return;
+  this.ring8=null;
+  this.walker.roll=0;this.walker.vx=this.walker.vy=this.walker.vz=0;
+  el('skyHUD8').hidden=el('ringCanvas8').hidden=true;this.paintAir8();this.keepHUD();
+  if(!quiet)this.hint('可以继续飞，也可以落地。',2011)
+ },
+ courseMoves8(dt,m){
+  const a=this.ring8,w=this.walker,q=a.rings[a.index],stay={x:0,y:0,z:0,run:false};
+  if(!q||a.paused)return stay;
+  a.time+=dt;
+  if(a.ready>0){a.ready=Math.max(0,a.ready-dt);return stay}
+  a.elapsed+=dt;
+  if(a.align>0){steer8(w,q.p,1-Math.exp(-dt*9));a.align=Math.max(0,a.align-dt*1.8)}
+  const dyaw=Math.atan2(Math.sin(w.yaw-a.prev),Math.cos(w.yaw-a.prev));
+  a.prev=w.yaw;
+  a.bank=lerp(a.bank,clamp(-dyaw*8-m.x*.338,-.686,.686),1-Math.exp(-dt*5.96));
+  a.tip=lerp(a.tip,clamp(w.pitch*.36+.14*m.z,-.43,.33),1-Math.exp(-dt*5.2));
+  if(!this.lowMotion)w.roll=a.bank*.17;
+  const throttle=clamp(a.d.speed*.783+m.y*.285,.3,1),pitch=clamp(w.pitch,-1.125,1.125);
+  return {x:m.x*.67,y:Math.cos(pitch)*throttle,z:clamp(1.238*throttle*Math.sin(pitch)+m.z*.769,-1,1),run:false}
+ },
+ passRings8(dt,before){
+  const a=this.ring8,w=this.walker,r=a?.rings[a.index];
+  if(!r||a.paused||a.ready)return;
+  const from=[before[0],before[1],before[2]+HEAD],to=[w.p[0],w.p[1],w.p[2]+HEAD];
+  if(passedRing8(r,from,to)){
+   a.hits.push({r,when:a.time});a.index++;a.align=0;
+   const f=523.25*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,22,24][(a.index-1)%12]/12);
+   this.sound.tone(f,f,.223,.051,0);this.sound.tone(f*1.5,f*1.5,.207,.022,.074);
+   if(a.index===a.rings.length){this.winFlight8();return}
+  }
+ },
+ winFlight8(){
+  const a=this.ring8,d=a.d,t=a.elapsed;
+  if(!a||!Number.isFinite(t)||t<1)return;
+  const id='air.best8.'+d.id,old=Number(readLocal(id,0)),best=!old||t<old;
+  if(best)writeLocal(id,t);
+  this.exitRings8(true);this.sound.fx('重逢',.34);this.saveHere();
+  onPaper(this,'ringMenu8','<h2 id="panelTitle">'+d.name+'</h2><div class="timeCard8"><img src="a/k/'+d.id+'.webp" alt=""><div><strong>'+clock8(t)+'</strong><span>'+a.index+' 个风圈 · '+(best?'个人最佳':'最快 '+clock8(old))+'</span></div></div><button class="inkButton" id="nextAir8">下一条 · '+FLIGHTS8[(a.i+1)%3].name+'</button><div class="backSky8"><button id="againAir8">再飞一次</button><button id="endAir8">自由飞行</button></div>');
+  press('nextAir8',()=>{closeSheet(this);this.flyRings8((a.i+1)%3)});
+  press('againAir8',()=>{closeSheet(this);this.flyRings8(a.i)});
+  press('endAir8',()=>closeSheet(this))
+ },
+ drawSky8(cam){
+  const canvas=el('ringCanvas8'),a=this.ring8;
+  if(!a){if(!canvas.hidden)canvas.hidden=true;return}
+  canvas.hidden=false;
+  const w=innerWidth,h=innerHeight,px=Math.min(1.7,devicePixelRatio||1);
+  if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px)}
+  const ctx=canvas.getContext('2d');ctx.setTransform(px,0,0,px,0,0);ctx.clearRect(0,0,w,h);
+  const matrix=camera(cam,w,h);
+  for(let j=Math.min(a.rings.length-1,a.index+3);j>=a.index;j--)drawHoop8(ctx,matrix,w,h,a.rings[j],j-a.index,a.time);
+  a.hits=a.hits.filter(k=>a.time-k.when<.39);
+  for(const k of a.hits)drawHoop8(ctx,matrix,w,h,k.r,0,a.time,clamp(1-(a.time-k.when)/.39));
+  glider8(ctx,w,h,matrix,a);
+  const r=a.rings[a.index],p=screenPoint8(matrix,r.p,w,h);
+  const range=pathMeters8(r.p,cam.p),dy=r.p[2]-cam.p[2],off=!p||p[0]<0||p[0]>w||p[1]<h*.1||p[1]>h*.88;
+  const diff=V.sub(r.p,cam.p),side=V.dot(diff,matrix.r),pitch=V.dot(diff,matrix.u);
+  let near=off?(Math.abs(side)>Math.abs(pitch)?(side>0?'向右转':'向左转'):(pitch>0?'抬头':'低头')):Math.abs(dy)<r.r*.56?'高度合适':dy>0?'升高 '+Math.round(dy)+' m':'降低 '+Math.round(-dy)+' m';
+  if(!p&&Math.abs(side)<3)near='回头看';
+  const note=a.paused?'已暂停':a.ready>0?'准备起飞  '+Math.ceil(a.ready):Math.ceil(range)+' m · '+near;
+  const labels={ringCount8:a.index+' / '+a.rings.length,watch8:a.elapsed.toFixed(1)+' s',target8:note};
+  for(const k in labels){const b=el(k);if(b.textContent!==labels[k])b.textContent=labels[k]}
+ }
+});
+
+
+// The field recordings in this little score are synthesized locally. Each
+// contributing instrument has its own gesture, envelope and 16-step phrase.
+const tunes8=[
+ {key:'avenue',name:'风吹棕榈',voice:'轻沙',az:52,el:14,line:'走进校门后，第一阵风从树梢吹来。',beats:[[0,57],[4,62],[8,64],[12,62]]},
+ {key:'class',name:'下课铃',voice:'钟声',az:-64,el:6,line:'最后一个音还没散，后门就开了。',beats:[[0,74],[3,76],[6,78],[10,81],[13,78]]},
+ {key:'arch',name:'桥下的水',voice:'水滴',az:62,el:-17,line:'在白石桥上停一会儿，听湖水拍岸。',beats:[[2,86],[7,81],[11,83],[14,78]]},
+ {key:'ball',name:'最后一球',voice:'低鼓',az:-51,el:-8,line:'说好投进这一球就去吃饭。',beats:[[0,36],[4,36],[7,39],[10,36],[12,36]]},
+ {key:'library',name:'翻到下一页',voice:'切分',az:49,el:4,line:'书页翻过去，隔壁也跟着响了一声。',beats:[[2,58],[6,58],[11,63],[14,58]]},
+ {key:'art',name:'琴房的窗',voice:'琴键',az:61,el:16,line:'隔着一扇窗，听人把同一小节练了三遍。',beats:[[0,62],[2,69],[5,66],[8,59],[10,66],[12,69],[14,71]]},
+ {key:'earth',name:'树上的鸟',voice:'短笛',az:-65,el:18,line:'有一声鸟鸣，把上课铃接了下去。',beats:[[1,81],[4,78],[9,76],[14,74]]},
+ {key:'dorm',name:'熄灯之前',voice:'和弦',az:53,el:10,line:'有人关灯，有人轻轻哼完最后两句。',beats:[[0,50],[8,47]]}
+];
+function musicBus8(g){
+ const s=g.sound;if(!s.on)return;
+ if(!s.ctx)s.init();
+ const c=s.ctx;if(!c||!s.master)return;
+ if(c.state==='suspended')c.resume().catch(()=>{});
+ if(!s.scoreBus8){
+  const mix=c.createGain();mix.gain.value=.79;mix.connect(s.master);s.scoreBus8=mix;
+  const src=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=src.getChannelData(0),rand=seeded(2783);
+  for(let i=0;i<data.length;i++)data[i]=rand()*2-1;
+  s.noise8=src
+ }
+ return {c,out:s.scoreBus8,noise:s.noise8}
+}
+function note8(g,i,pitch,delay=0,volume=1,pan=0,bar=0){
+ const bus=musicBus8(g);if(!bus||!Number.isFinite(pitch))return;
+ const {c,noise}=bus,t=c.currentTime+Math.max(.002,delay),mix=c.createGain();
+ let dest=bus.out;
+ if(c.createStereoPanner){const stereo=c.createStereoPanner();stereo.pan.value=clamp(pan,-.96,.96);stereo.connect(dest);dest=stereo}
+ mix.gain.value=volume;mix.connect(dest);
+ const hz=n=>440*Math.pow(2,(n-69)/12);
+ function osc(h,tail,dur,gain,lag=0,type='sine',rise=.007){
+  const a=c.createOscillator(),b=c.createGain(),start=t+lag;
+  a.type=type;a.frequency.setValueAtTime(h,start);a.frequency.exponentialRampToValueAtTime(tail,start+Math.max(.021,dur*.49));
+  b.gain.setValueAtTime(.0001,start);b.gain.exponentialRampToValueAtTime(gain,start+rise);
+  b.gain.exponentialRampToValueAtTime(.0001,start+dur);a.connect(b).connect(mix);a.start(start);a.stop(start+dur+.02)
+ }
+ function sh(h0,h1,q,dur,gain,lag=0,rise=.004){
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),env=c.createGain(),a=t+lag;
+  s.buffer=noise;f.type='bandpass';f.frequency.setValueAtTime(h0,a);f.frequency.exponentialRampToValueAtTime(h1,a+dur*.8);f.Q.value=q;
+  env.gain.setValueAtTime(.0001,a);env.gain.exponentialRampToValueAtTime(gain,a+rise);env.gain.exponentialRampToValueAtTime(.0001,a+dur);
+  s.connect(f).connect(env).connect(mix);s.start(a,(pitch%11)*.059);s.stop(a+dur+.015)
+ }
+ const f=hz(pitch+(bar%4===3&&i===1?-2:0));
+ if(i===0){sh(710,1880,.61,.62,.085,.0,.102);sh(3650,6500,.83,.119,.081,.242)}
+ if(i===1){osc(f,f*.998,1.44,.126);osc(f*2.013,f*2,.524,.043);osc(f*3.875,f*3.88,.36,.019)}
+ if(i===2){osc(f*.48,f*.97,.26,.114);osc(f,f*1.96,.126,.037,.007);sh(1710,687,.89,.095,.066)}
+ if(i===3){osc(162,54,.26,.27,.003);osc(109,73,.17,.108);sh(678,159,1.162,.18,.26);sh(1647,1139,.62,.069,.096)}
+ if(i===4){sh(1120,3466,.995,.156,.125,.0,.021);sh(4198,2612,.784,.148,.069,.037,.01);sh(742,437,1.24,.062,.167,.028)}
+ if(i===5){osc(f,f,1.12,.093);osc(f*2.003,f*2.006,.71,.039);osc(f*3.032,f*3.01,.58,.014);sh(435,216,.61,.076,.067)}
+ if(i===6){osc(f*.98,f*1.09,.216,.056,.0,'sine',.026);osc(f*1.26,f,.184,.042,.095,'sine',.015)}
+ if(i===7){for(let v of [0,7,12,16]){const n=hz(pitch+(v===16&&pitch===47?15:v));osc(n,n,1.67,.088,.002*v,'sine',.158);osc(n*1.006,n*1.003,1.62,.031,.014,'triangle',.164)}}
+}
+function soundTarget8(t){
+ const s=SIMPLE_TOUR.spots[t.key],yaw=(s.theta+t.az)*Math.PI/180,tilt=t.el*Math.PI/180;
+ return [s.p[0]+Math.sin(yaw)*8.2,s.p[1]+Math.cos(yaw)*8.2,s.p[2]+Math.tan(tilt)*8.2]
+}
+function audioFile8(g){
+ return {keys:tunes8.map(v=>v.key).filter(k=>g.soundKeys8.has(k)),flight:FLIGHTS8.map(d=>[d.id,Number(readLocal('air.best8.'+d.id,0))||0])}
+}
+function importAudio8(g,file){
+ if(!file)return;
+ for(const t of tunes8)if(Array.isArray(file.keys)&&file.keys.includes(t.key))g.soundKeys8.add(t.key);
+ writeLocal('heard8',[...g.soundKeys8]);
+ for(const f of FLIGHTS8){
+  const who='air.best8.'+f.id,old=+readLocal(who,0),entry=Array.isArray(file.flight)&&file.flight.find(a=>Array.isArray(a)&&a[0]===f.id),t=entry?.[1];
+  if(Number.isFinite(t)&&t>=4&&t<7200&&(!old||t<old))writeLocal(who,t)
+ }
+}
+Object.assign(Campus.prototype,{
+ initEar8(){
+  const found=readLocal('heard8',[]);this.scores8=tunes8;
+  this.soundKeys8=new Set(tunes8.map(t=>t.key).filter(k=>Array.isArray(found)&&found.includes(k)));
+  this.trackSound8=null;this.soundStand8=0;this.soundHint8=0;
+  const radar=document.createElement('div');radar.id='radar8';radar.hidden=true;
+  radar.innerHTML='<i></i><span>♪</span><b></b>';
+  el('walkUI').append(radar)
+ },
+ stopListening8(){
+  this.trackSound8=null;this.nearSound8=null;this.soundStand8=0;
+  const a=el('radar8');if(a)a.hidden=true;
+  if(el('hear8'))el('hear8').hidden=true;
+  this.soundClock8=0;document.body.classList.remove('tuning8')
+ },
+ tickEar8(){
+  const b=el('hear8'),w=this.walker;
+  const good=this.entered&&this.page==='play'&&!this.clean&&!w.fly&&!this.escort8&&!this.guide&&!this.currentPlay7&&!this.welcome&&!this.panel&&!this.feedbackActive;
+  let closest=Infinity,chosen=null;
+  if(good){
+   for(const t of tunes8){
+    const p=SIMPLE_TOUR.spots[t.key].p,dx=w.p[0]-p[0],dy=w.p[1]-p[1],dz=w.p[2]+HEAD-p[2];
+    if(this.soundKeys8.has(t.key)&&this.soundHint8<this.time)continue;
+    const r=Math.hypot(dx,dy,dz*3.9);
+    if((this.lightMode?this.key===t.key:Math.abs(dz)<2&&(t.key==='class'?w.p[1]>46.99&&r<5.51:r<13.35))&&r<closest){closest=r;chosen=t}
+   }
+  }
+  if(!chosen){
+   if(this.nearSound8&&good&&this.trackSound8===this.nearSound8.key)this.trackSound8=null;
+   document.body.classList.remove('tuning8');this.nearSound8=null;b.hidden=true;el('radar8').hidden=true;this.lastHearAt8=this.time;return
+  }
+  if(chosen!==this.nearSound8){
+   this.soundStand8=0;this.lastHearAt8=this.time;this.soundClock8=0;this.nearSound8=chosen
+  }
+  b.hidden=false;
+  const got=this.soundKeys8.has(chosen.key),aiming=!got&&this.trackSound8===chosen.key;
+  document.body.classList.toggle('tuning8',aiming);
+  const destination=soundTarget8(chosen);this.earPosition8=destination;
+  const cam=this.frame?.cam||w.view(),angle=V.norm(V.sub(cam.at,cam.p)),dir=V.norm(V.sub(destination,cam.p));
+  const yaw=V.dot(dir,V.norm(V.cross(angle,[0,0,1]))),front=V.dot(dir,angle);
+  const tilt=dir[2]-angle[2];
+  const distance=clamp(Math.acos(clamp(front,-1,1))/.93);
+  const locked=distance<.214;
+  const dt=clamp(this.time-(this.lastHearAt8||this.time),0,.11);this.lastHearAt8=this.time;
+  let text=got?'已找到 · 听合奏':aiming?(locked?'听一会儿…':Math.abs(yaw)>Math.abs(tilt)?(yaw>0?'往右听':'往左听'):(tilt>0?'抬头听':'低头听')):'听听附近';
+  if(aiming){
+   if(front<-.44)text='声音在身后';
+   this.soundStand8=clamp(this.soundStand8+(locked?dt/1.68:-dt*.67));
+   if(this.soundStand8>=1){
+    this.soundKeys8.add(chosen.key);writeLocal('heard8',[...this.soundKeys8]);
+    this.trackSound8=null;this.soundStand8=0;this.soundHint8=this.time+6.72;
+    const i=tunes8.indexOf(chosen);chosen.beats.forEach(([step,n])=>note8(this,i,n,step*.149,.782,yaw));
+    this.hint(chosen.name+' · '+this.soundKeys8.size+' / 8',2600);
+    text='已找到 · 听合奏'
+   }
+  }
+  if(!got&&this.soundClock8<=this.time){
+   const index=tunes8.indexOf(chosen),events=chosen.beats;
+   const j=(this.sample8||0)%events.length;this.sample8=j+1;
+   note8(this,index,events[j][1],0,aiming?.31+.51*(1-distance):.27,yaw);
+   this.soundClock8=this.time+(aiming?.57+.29*distance:2.6)
+  }
+  if(b.dataset.text!==text){
+   b.dataset.text=text;b.innerHTML=hearIcon8+'<span>'+text+'</span>'
+  }
+  b.classList.toggle('tuned8',aiming);b.style.setProperty('--tuned8',(this.soundStand8*100).toFixed(2)+'%');
+  b.onclick=()=>{
+   b.blur();if(this.soundKeys8.has(chosen.key)){this.listenMenu8();return}
+   this.trackSound8=this.trackSound8===chosen.key?null:chosen.key;
+   this.soundStand8=0;this.soundClock8=0;
+   if(this.trackSound8){if(!this.sound.on)this.setSound(true);this.hideHelp7();this.coachAt7=performance.now()+11111;this.hint('转动视角，把音符对准画面中央。',2470)}
+  }
+ },
+ drawListener8(cam){
+  const el8=el('radar8');
+  if(!el8)return;
+  const t=this.nearSound8;
+  if(!t||this.trackSound8!==t.key||!this.earPosition8){el8.hidden=true;return}
+  const m=camera(cam,innerWidth,innerHeight),q=screenPoint8(m,this.earPosition8,innerWidth,innerHeight);
+  el8.hidden=false;const mark=el8.querySelector('span');mark.hidden=!q;
+  if(q)mark.style.transform='translate(-50%, -50%) translate('+q[0].toFixed(1)+'px,'+q[1].toFixed(1)+'px)';
+  el8.querySelector('b').style.setProperty('--turn8',Math.round(this.soundStand8*360)+'deg')
+ },
+ listenMenu8(){
+  if(this.currentPlay7)return;
+  this.stopListening8();this.hideHelp7();
+  const n=this.soundKeys8.size;
+  const rows=tunes8.map(({key,name,voice},i)=>{
+   const unlock=this.soundKeys8.has(key);
+   return '<button data-listen8="'+i+'" aria-pressed="'+unlock+'" data-known="'+unlock+'"><img src="a/t/'+key+'.webp" alt=""><span><b>'+name+'</b><small>'+roadLabel8(key)+'</small></span><em>'+(unlock?voice:'去找')+'</em></button>'
+  }).join('');
+  onPaper(this,'listenMenu8','<div class="earHeader8"><h2 id="panelTitle">听见华一</h2><b>'+n+' / 8</b></div>'+
+   '<div id="scorePanel8"><div><span>放学以后</span><small id="beats8">'+(n?'点亮或关掉下面的声音，试着合奏':'找到第一段声音，就能开始合奏')+'</small></div>'+
+   '<button id="audioStart8" '+(!n?'disabled':'')+'>'+hearIcon8+'<span>合奏</span></button><div id="meterBeat8" aria-hidden="true">'+Array.from({length:16},()=>'<i></i>').join('')+'</div></div>'+
+   '<div id="sheets8">'+rows+'</div><div class="audioBottom8"><button id="allEar8">校园探索</button><small id="musicHelp8">走近后，转头寻找音符。</small></div>');
+  const enabled=new Set(tunes8.map((t,i)=>this.soundKeys8.has(t.key)?i:-1).filter(i=>i>=0));
+  const button=el('audioStart8'),meter=el('meterBeat8'),msg=el('beats8'),explain=el('musicHelp8');
+  let playing=false,timer=0,index=0,when=0,stopAt=0,raf=0;
+  const stop=()=>{
+   playing=false;clearInterval(timer);cancelAnimationFrame(raf);button.querySelector('span').textContent='合奏';
+   for(const node of meter.children)node.classList.remove('on8');
+   if(this.sound.music?.g?.gain)this.sound.fade(this.sound.music.g.gain,this.sound.scoreGain??.274,.21);
+   if(this.sound.scoreBus8)this.sound.fade(this.sound.scoreBus8.gain,.79,.06)
+  };
+  const beat=.167;
+  const play=()=>{
+   if(!enabled.size){msg.textContent='点选一段声音再开始。';return}
+   if(!this.sound.on)this.setSound(true);
+   const bus=musicBus8(this);if(!bus){msg.textContent='暂时无法播放，请检查声音设置。';return}
+   playing=true;button.querySelector('span').textContent='停下';index=0;
+   const start=when=bus.c.currentTime+.044;
+   if(this.sound.music?.g?.gain)this.sound.fade(this.sound.music.g.gain,.022,.134);
+   const queue=()=>{
+    if(!playing||document.hidden||bus.c.state==='suspended')return;
+    if(when<bus.c.currentTime-.34)when=bus.c.currentTime+.04;
+    while(when<bus.c.currentTime+.17){
+     const stage=index%16,bar=Math.floor(index/16);
+     for(const i of enabled){
+      const song=tunes8[i],note=song.beats.find(([b])=>b===stage);if(!note)continue;
+      const drag=stage%2===1?.013:0;
+      note8(this,i,note[1],when-bus.c.currentTime+drag,.93/Math.pow(Math.max(enabled.size/2.5,1),.22),[.34,-.21,.52,-.03,-.33,.145,-.51,.08][i],bar)
+     }
+     index++;when+=beat
+    }
+   };
+   const visual=()=>{
+    if(!playing)return;
+    const j=Math.max(0,Math.floor((bus.c.currentTime-start)/beat))%16;
+    if(stopAt!==j+1){
+     stopAt=j+1;
+     [...meter.children].forEach((node,k)=>node.classList.toggle('on8',j===k));
+     for(const node of el('sheets8').children){
+      const i=+node.dataset.listen8;node.classList.toggle('strike8',enabled.has(i)&&tunes8[i].beats.some(([k])=>k===j))
+     }
+    }
+    raf=requestAnimationFrame(visual)
+   };
+   queue();timer=setInterval(queue,69);visual()
+  };
+  press('audioStart8',()=>{if(playing){stop();for(const x of el('sheets8').children)x.classList.remove('strike8')}else play()});
+  this.exitSheet7=stop;
+  press('allEar8',()=>this.missionList());
+  eventsFor('[data-listen8]',b=>{
+   const i=+b.dataset.listen8,t=tunes8[i];
+   if(!this.soundKeys8.has(t.key)){this.seek8(i);return}
+   if(enabled.has(i))enabled.delete(i);else enabled.add(i);
+   if(!playing&&enabled.has(i))note8(this,i,t.beats[0][1],0,.76);
+   b.setAttribute('aria-pressed',String(enabled.has(i)));b.classList.remove('strike8');
+   button.disabled=!enabled.size;if(!enabled.size&&playing)stop();
+   explain.textContent=t.line;msg.textContent=enabled.size?enabled.size+' 种声音 · 点选可调整':'选几种声音来合奏'
+  })
+ },
+ seek8(i){
+  const t=tunes8[i],k=t.key;
+  onPaper(this,'soundDetail8','<img class="hearPhoto8" src="a/k/'+k+'.webp" alt=""><h2 id="panelTitle">'+t.name+'</h2><p class="rowHint">'+t.line+'</p><p class="rowHint">到'+roadLabel8(k)+'，转头找到音符。在画面中央停一会儿，就能收集这段声音。</p><button id="followEar8" class="inkButton">带我去'+roadLabel8(k)+'</button><div class="backSky8"><button id="seekMap8">地图上看</button><button id="seekSelf8">我自己找</button></div>');
+  press('followEar8',()=>{if(this.walkTo8(k)){if(!this.sound.on)this.setSound(true);this.trackSound8=k;this.soundStand8=0;this.coachAt7=performance.now()+17000}});
+  press('seekMap8',()=>{closeSheet(this);JourneyAtlas.open(k)});
+  press('seekSelf8',()=>{closeSheet(this);this.leaveRoute8(false);this.trackSound8=k;this.hint('到了'+roadLabel8(k)+'，留心听。',2450)})
+ }
+});
+
+
+// The graph is validated at build time against each floor and bridge.
+// The short connector is resolved where the player actually stands.
+const roadNetwork8=(()=>{
+ const n=ROAD8.nodes,links=new Map();
+ for(const key of Object.keys(n))links.set(key,[]);
+ const edge=(a,b,points)=>{
+  let length=0;for(let i=1;i<points.length;i++)length+=pathMeters8(points[i],points[i-1]);
+  links.get(a).push({a,b,points,length})
+ };
+ for(const [a,b,q] of ROAD8.edges){
+  const pts=[n[a],...q,n[b]];edge(a,b,pts);edge(b,a,pts.slice().reverse())
+ }
+ const cache=new Map();
+ function destinations(target){
+  if(cache.has(target))return cache.get(target);
+  const value={[target]:0},next={},open=new Set(Object.keys(n));
+  while(open.size){
+   let a=null;for(const k of open)if(Number.isFinite(value[k])&&(!a||value[k]<value[a]))a=k;
+   if(!a)break;open.delete(a);
+   for(const e of links.get(a))if(open.has(e.b)){
+    const v=value[a]+e.length;
+    if(!Number.isFinite(value[e.b])||v<value[e.b]){value[e.b]=v;next[e.b]=links.get(e.b).find(q=>q.b===a)}
+   }
+  }
+  const dst={next,value};cache.set(target,dst);return dst
+ }
+ function connect(g,key){
+  const w=g.walker,a=w.p.slice(),goal=n[key],{next,value}=destinations(key);
+  if(!goal)return null;
+  let base,points=null,best=Infinity,via=null;
+  if(g.lightMode){
+   base=n[g.key]?g.key:'walkin';
+   points=[n[base]];best=value[base]
+  }else{
+   const nav=w.nav;
+   if(pathMeters8(a,goal)<39&&segment8(nav,a,goal,.071))return {points:[a,goal],stops:[key],key};
+   const opts=[];
+   for(const [id,node]of Object.entries(n)){
+    const d=pathMeters8(a,node);opts.push({node,id,d,cost:d+value[id]});
+    for(const e of links.get(id)){
+     if(id>e.b)continue;
+     let before=0;
+     for(let i=1;i<e.points.length;i++){
+      const p=e.points[i-1],q=e.points[i],len=pathMeters8(p,q);
+      if(!len)continue;
+      const t=clamp(((a[0]-p[0])*(q[0]-p[0])+(a[1]-p[1])*(q[1]-p[1])+(a[2]-p[2])*(q[2]-p[2]))/(len*len));
+      const x=V.mix(p,q,t),u=pathMeters8(a,x),step=before+t*len;
+      before+=len;if(u>40||t<.001||t>.999)continue;
+      const l=value[id]+step,r=value[e.b]+e.length-step;
+      opts.push({node:x,d:u,id:l<=r?id:e.b,cost:u+Math.min(l,r),end:l<=r?e.points.slice(0,i).reverse():e.points.slice(i)})
+     }
+    }
+   }
+   opts.sort((p,q)=>p.d-q.d);
+   for(const item of opts.slice(0,32)){
+    if(item.cost>=best||item.d>Math.max(46,opts[0].d+20))continue;
+    if(!segment8(nav,a,item.node,.078))continue;
+    best=item.cost;base=item.id;points=[a,item.node];via=item.end
+   }
+   if(!points){
+    for(const item of opts.slice(0,4)){
+     const p=findWalk8(nav,a,item.node,.56,1780);
+     if(!p)continue;
+     points=p;base=item.id;via=item.end;break
+    }
+   }
+   if(!points)return null;
+   if(via)points.push(...via)
+  }
+  const stops=[base];
+  let iter=0;
+  while(base!==key&&next[base]&&iter++<48){
+   const edge=next[base];points.push(...edge.points.slice(1));base=edge.b;stops.push(base)
+  }
+  if(base!==key)return null;
+  return {points:points.filter((p,i)=>!i||pathMeters8(p,points[i-1])>.002),stops:stops.filter(k=>g.world.spot[k]),key}
+ }
+ return {connect,destinations}
+})();
+function makeEscort8(g,k){
+ const route=roadNetwork8.connect(g,k);
+ if(!route)return null;
+ const w=g.walker,pts=route.points,entry=['escort',niceName(k,g.world),g.key,k];
+ if(g.lightMode){
+  const stops=route.stops.filter((q,i)=>q!==g.key&&g.world.spot[q]&&q!==route.stops[i-1]);
+  return {entry,points:pts,stops,age:0,m:0,cursor:0,distance:stops.length,paused:false,speed:1,lite:true}
+ }
+ const p=w.p.slice(),path=[[0,...p]];
+ let distance=0;
+ for(let i=1;i<pts.length;i++){
+  const q=pts[i],a=p.slice(),len=pathMeters8(a,q),segments=Math.ceil(len/.073);
+  for(let j=1;j<=segments;j++){
+   if(!w.nav.try(p,lerp(a[0],q[0],j/segments),lerp(a[1],q[1],j/segments),false))return null;
+   distance+=len/segments;
+   path.push([distance,...p])
+  }
+ }
+ const e=Object.create(GuideWalk.prototype);
+ Object.assign(e,{entry,points:pts,path,distance,m:0,speed:1.33,cursor:0,done:false,age:0,heel:0,avatar:w,foot:g.foot,paused:false,lookX:0,lookY:0,yaw:w.yaw,pitch:w.pitch,cam:w.view()});
+ return e
+}
+const legs8={
+ walkin:['hua','ball'],avenue:['hua','ball'],gate:['hua','avenue'],hua:['balcony','boya'],behind:['boya','balcony'],
+ pool:['east','hua'],east:['balcony','boya'],balcony:['class','boya'],class:['boya','library'],stairs:['balcony','class'],
+ boya:['pavilion','sail'],sail:['pavilion','boya'],couplet:['pavilion','arch'],pavilion:['arch','west'],arch:['earth','office'],
+ west:['plaza','boya'],court:['boya','west'],plaza:['science','west'],science:['art','library'],earth:['art','pavilion'],
+ art:['dial','library'],dial:['earth','field'],library:['field','science'],office:['earth','arch'],
+ ball:['field','dorm'],gym:['field','meal'],field:['goal','lunch'],stand:['goal','lunch'],goal:['lunch','library'],
+ meal:['lunch','dorm'],lunch:['dorm','field'],dorm:['path','hua'],path:['ball','hua']
+};
+function roadLabel8(k){
+ return ({balcony:'三楼走廊',class:'临湖教室',hua:'红「華」',west:'四号楼',boya:'博雅湖',pavilion:'知行亭',lunch:'一楼餐厅',field:'蓝跑道',dorm:'学生公寓'})[k]||SIMPLE_TOUR.spots[k]?.label||'校内'
+}
+Object.assign(Campus.prototype,{
+ stopEscort8(keep=true){
+  if(!this.escort8)return;
+  const dest=this.escort8.entry[3];
+  if(keep)this.pendingRoad8=dest;
+  this.escort8=null;this.walker.stop?.();this.fresh=true;
+  document.body.classList.remove('escort8');
+  if(!keep){this.pendingRoad8=null;this.branch8=null}
+  if(this.entered)this.saveHere();
+  this.paintRoad8?.(true)
+ },
+ leaveRoute8(hint=true){
+  this.stopEscort8(false);this.pace8='free';this.pendingRoad8=this.branch8=null;this.aim7=null;
+  this.updateCount();this.paintRoad8(true);this.keepHUD();
+  if(hint)this.hint('自己走吧。点左上角，随时能再带路。',2450)
+ },
+ walkTo8(key,pace=1){
+  if(!this.entered){this.promptDoor();return false}
+  if(!this.world.spot[key]||this.currentPlay7)return false;
+  if(this.panel==='atlas7')return false;
+  if(this.panel)closeSheet(this);
+  if(this.world.spot[key].fly){this.teleport(key);return true}
+  if(this.guide)this.endRoute();
+  if(this.trackSound8&&this.trackSound8!==key)this.stopListening8();
+  if(this.walker.fly)this.land8?.(true);
+  this.stopEscort8(false);this.climbing7=false;this.followCorner7=null;
+  this.input.clear(true);this.walker.stop();this.clearFeedback();this.keepHUD();
+  const escort=makeEscort8(this,key);
+  if(!escort){
+   this.hint('这段路暂时走不通。挪到空地再试，或点地图直达。',3560);
+   return false
+  }
+  this.pendingRoad8=this.branch8=null;this.aim7=null;
+  this.pace8='walk';this.escort8=escort;
+  this.resetFollow();this.fresh=true;this.hideHelp7();this.quietTip();this.lastRoadRender8='';
+  document.body.classList.add('escort8');
+  if(escort.distance<(this.lightMode?.5:.62)){this.endWalk8();return true}
+  if(pace!==1)escort.speed=pace;
+  this.paintRoad8(true);return true
+ },
+ stepWalk8(dt,moving){
+  const a=this.escort8;if(!a)return false;
+  if(this.guide||this.currentPlay7||this.walker.fly){this.stopEscort8(false);return false}
+  if(moving&&(Math.abs(moving.x)>.095||Math.abs(moving.y)>.095)){
+   this.stopEscort8(true);return false
+  }
+  if(!a.paused){
+   if(a.lite){
+    a.age+=dt*a.speed;
+    if(!this.lowMotion&&!this.input.drag)this.walker.turn(dt*.048,0);
+    if(a.age>(a.cursor?3.26:.94)){
+     const id=a.stops[a.cursor++];a.m++;a.age=0;
+     if(id){
+      this.key=id;this.walker.go(this.world.spot[id]);this.latest='';this.resetFollow();
+      this.visitBranch8?.(id);this.reveal(.381,342);this.fresh=true;
+      this.recordPath7?.();this.saveHere()
+     }
+     if(a.cursor>=a.stops.length){this.endWalk8();return true}
+    }
+   }else{
+    a.update(dt);
+    if(a.done){this.endWalk8();return true}
+   }
+  }
+  this.paintRoad8();return true
+ },
+ endWalk8(){
+  if(!this.escort8)return;
+  const key=this.escort8.entry[3];this.stopEscort8(false);
+  this.routeRest8=0;this.key=key;this.branch8=key;this.pendingRoad8=null;
+  this.refreshMap?.();this.keepHUD();this.updateCount();
+  this.paintRoad8(true);this.saveHere();
+  this.sound.tone(660,718,.18,.036,.02)
+ },
+ paintRoad8(force=false){
+  const node=el('pathBar8');if(!node||!this.walker)return;
+  const a=this.escort8,k=a?.entry?.[3]||this.pendingRoad8,v=this.branch8;
+  const visible=this.entered&&!this.currentPlay7&&!this.welcome&&!this.guide&&!this.clean&&!this.walker.fly&&!!(k||v)&&!this.feedbackActive;
+  node.hidden=!visible;document.body.classList.toggle('hasPath8',visible);if(!visible)return;
+  const at=a?Math.max(0,Math.ceil(a.distance-a.m)):0,branch=!!v&&!k;
+  const code=[k,v,a?.paused,!!a,branch,a?.speed].join();
+  if(force||this.lastRoadRender8!==code){
+   this.lastRoadRender8=code;
+   if(a){
+    node.innerHTML='<button class="where8" id="routeDest8" title="换个地方">'+icon('trail')+'<span>'+roadLabel8(k)+'</span><em id="left8"></em></button><button id="halt8">'+(a.paused?'继续':'停下')+'</button><button id="pace8">'+(a.speed<1.5?'快走':'慢走')+'</button><button id="noRoad8">自己走</button>';
+    press('routeDest8',()=>this.missionList());
+    press('halt8',()=>{a.paused=!a.paused;this.paintRoad8(true)});
+    press('pace8',()=>{a.speed=a.speed>=1.5?(a.lite?1:1.12):(a.lite?1.77:1.86);this.paintRoad8(true)})
+   }else if(k){
+    node.innerHTML='<button id="backOn8">'+icon('trail')+'继续去'+roadLabel8(k)+'</button><button id="noRoad8">自由探索</button>';
+    press('backOn8',()=>this.walkTo8(k))
+   }else{
+    const [one,two]=legs8[v]||['hua','boya'];
+    node.innerHTML='<button id="branchA8">'+icon('trail')+'去'+roadLabel8(one)+'</button><button id="branchB8">去'+roadLabel8(two)+'</button><button id="noRoad8">自己走</button>';
+    press('branchA8',()=>this.walkTo8(one));press('branchB8',()=>this.walkTo8(two))
+   }
+   press('noRoad8',()=>this.leaveRoute8())
+  }
+  if(a&&el('left8')){
+   const label=a.lite?at+' 站':at+' m';if(el('left8').textContent!==label)el('left8').textContent=label
+  }
+ },
+ roadMap8(ctx,pr,p){
+  const a=this.escort8;
+  let marks=null;
+  if(a&&!a.lite){
+   marks=[p];for(let m=a.m+1;m<a.distance;m+=2.12)marks.push(a.sample(m));marks.push(a.path.at(-1).slice(1))
+  }else if(a)marks=[p,...a.stops.slice(a.cursor).filter(k=>ROAD8.nodes[k]).map(k=>ROAD8.nodes[k])];
+  else if(this.ring8)marks=this.ring8.rings.slice(this.ring8.index).map(r=>r.p);
+  if(!marks?.length)return;
+  ctx.save();ctx.beginPath();
+  for(const x of marks)ctx.lineTo(...pr.screen(...x));
+  ctx.strokeStyle='#0023349c';ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4.5;ctx.stroke();
+  ctx.strokeStyle='#ffdf94';ctx.lineWidth=2.4;ctx.stroke();
+  const t=pr.screen(...(this.ring8?marks[0]:marks.at(-1)));
+  ctx.beginPath();ctx.arc(...t,4,0,Math.PI*2);ctx.fillStyle='#f6c96f';ctx.fill();
+  ctx.strokeStyle='#413727';ctx.lineWidth=1;ctx.stroke();ctx.restore()
+ }
+});
 
 
 if(!/^[?].*(?:[?&])(?:compose|r|m)=/.test('?'+location.search)){

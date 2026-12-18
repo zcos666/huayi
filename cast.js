@@ -102,7 +102,7 @@ const StageRig=(()=>{
   bones[0]=pivot(hrot,hip,hips);
   const spineQ=rot(-turn*.336-.128*counter*walk+.017*sigh+wait*.047,-.042-.072*walk-.09*sit-.064*rail-.008*breath-lean*.106,-slouch*.88+.042*turn+.01*breath);
   bones[1]=pivot(spineQ,hip,hips);
-  const headPos=point(bones[1],headPivot);
+  const headPos=point(bones[1],headPivot);headPos[2]-=.009;
   const headQ=prod(spineQ,rot(-turn*.85-look-.017*sin(tick*.663)+.048*counter*walk,.046+walk*.06+sit*.056+(o.nod||0)+.0067*sigh+.025*rail+.013*sin(tick*1.07)-.011*walk*cos(cy*2-.19),-.054*turn+.018*breath));
   bones[2]=pivot(headQ,headPivot,headPos);
   const bounce=walk*.018*(.5-.5*cos(2*cy-.65))+(o.settle||0);
@@ -132,7 +132,7 @@ const StageRig=(()=>{
    const pump=-side*cos(cy-.72);
    if(sprint>0)wr=lerp(wr,[side*(.208-.049*pump),.201+.269*pump,1.142+.181*pump],sprint);
    wr=lerp(wr,[side*.14,.273,.755],sit);
-   wr=lerp(wr,[side*(.144*corr),winter?.179:.155,1.239+.009*breath+.017*wait],grip);
+   wr=lerp(wr,[side*(.182*corr+(winter?.008:0)),winter?.181:.158,1.224+.006*breath+.013*wait],grip);
    wr=lerp(wr,[side*(.402+.051*sin(time*8.09)),.258,1.565+.012*breath+.013*cos(time*7.61)],wave);
    wr=lerp(wr,[side*.467,.174,.943],restArm);
    wr=lerp(wr,[side*(winter?.164:.149)*corr,winter?.084:.071,1.017],tuck);
@@ -151,18 +151,19 @@ const StageRig=(()=>{
    const hi=bone(sh0,el0,sh,el,side*(-.13*grip-.08*wave));
    const low=bone(el0,wr0,el,goal,side*(.27*grip+.29*restArm));
    bones[j]=hi;bones[j+1]=low;
-   let pal=prod(low.q,rot(side*.175,.037,.102*side));
+    let pal=prod(low.q,rot(side*.338,.024,-.011*side));
    pal=slerp(pal,prod(rot(side*(seatPalm?-.285:.135),seatPalm?1.371:1.403),rz(side*1.447)),sit);
-   pal=slerp(pal,prod(spineQ,rot(side*1.573,2.775,.083*side)),grip);
+   pal=slerp(pal,prod(spineQ,rot(side*1.583,2.365,.043*side)),grip);
    pal=slerp(pal,prod(spineQ,rot(side*.894,PI-.163,.29*sin(time*8.09-.414))),wave);
    pal=slerp(pal,prod(spineQ,rot(-side*.88,1.19,-side*.115)),restArm);
    pal=slerp(pal,prod(spineQ,rot(0,-.507,.674*side)),tuck);
    bones[j+2]=pivot(pal,wr0,goal);
    const knuck=[wr0[0]-.005*side,.059,.763];
-   bones[side<0?17:18]=chain(bones[j+2],pivot(ry(side*(.164+.437*grip+.071*walk+.726*sprint-.498*wave-.166*restArm)),knuck));
+    bones[side<0?17:18]=chain(bones[j+2],pivot(ry(side*(.063+.632*grip+.082*walk+.815*sprint-.397*wave-.066*restArm)),knuck));
   }
   const blink=(((time+seed*.834)%3.991+3.991)%3.991);
-  const gaze=(o.eyes??(.741*turn+look+.132*sin(.93*tick)+.172*sin(.39*tick-.1)));
+  const glance=.083*Math.tanh(sin(tick*.83)*5)+.076*Math.tanh(sin(.442*tick-.4)*7);
+  const gaze=(o.eyes??(.741*turn+look+glance+.047*sin(.39*tick-.1)));
   return {id,bones,feet,scale,smile:o.smile??(.106+.046*sigh),oldMark:!!((id&8)||o.oldMark),sit,seatHeight:o.seatHeight||0,wave:(o.wave||0)*(o.hand??1),blink:o.portrait?0:at(.0,.069,blink)*(1-at(.081,.176,blink)),eyes:Math.tanh(gaze)};
  }
  function flatten(mesh){
@@ -191,9 +192,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=StageRig;
 // The two anatomical meshes are loaded only for a character shot. Seven packed vertex streams.
 const Tailoring=(()=>{
  const meshCache=new Map;
- let source;
- // The original English-ring badge of the 2023 winter jacket. Texture lookup
- // preserves its 1950, building facade and central mark, even on close shots.
+ let source,lookSource;
+ function lookAtlas(){
+  if(!lookSource)lookSource=new Promise(resolve=>{
+   const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>{lookSource=null;resolve(null)};
+   im.src='a/portrait8/face.webp'
+  });
+  return lookSource
+ }
+ // English-ring crest on the tracksuit. The winter coat has a red stitch.
  function crest(){
   if(source)return source;
   return source=new Promise(resolve=>{
@@ -225,7 +232,7 @@ const Tailoring=(()=>{
  async function fetchOne(f){
   if(!meshCache.has(f)){
    const run=async()=>{
-    let r=await fetch('a/'+(f?'girl':'boy')+'-r7.dat');
+    let r=await fetch('a/'+(f?'girl':'boy')+'-r7.dat?v=8');
     if(!r.ok)throw Error('人物没有加载完成');
     return unpack(new Uint8Array(await r.arrayBuffer()))
    };
@@ -255,22 +262,30 @@ vec3 huayiSmile(vec3 vertex,float strength){
     float cheek=huayiStroke(v,vec2(36.,-19.),vec2(25.,30.));
     float eye=huayiStroke(v,vec2(33.,3.),vec2(19.,9.));
     float brow=huayiStroke(v,vec2(23.,29.),vec2(21.,11.));
-    vec3 delta=vec3(p.x*.119*lip,-1.2*lip+1.46*cheek,4.7*lip+2.1*cheek+.91*eye+1.28*brow);
+    vec3 delta=vec3(p.x*.081*lip,-1.12*lip+1.55*cheek,2.64*lip+1.93*cheek+.71*eye+.92*brow);
     return vertex+delta*(.001*clamp((p.y-48.)*.055,0.,1.)*strength);
 }
 
  varying vec3 N;
  varying vec3 tint0;
  varying vec3 wp,local;
+ varying vec3 atlas;
  varying float kind;
  vec3 spin(vec4 q,vec3 p){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
  void main(){
-  float m=diffuse.w;
+  float m=diffuse.w;atlas=vec3(0.);
   float cold=float(abs(wardrobe-2.)<.1);
   if((m>12.5&&m<19.5&&cold<.5)||(m>19.5&&cold>.5)){
    gl_Position=vec4(2.,2.,2.,1.);N=vec3(0.,0.,1.);tint0=wp=local=vec3(0.);kind=0.;return;
   }
-  vec3 v=pos/16000.+cold*pad/3000.+blink*hlook.z/8000.+lens*hlook.w/40000.;
+  bool head=abs(m-10.)<.3;
+  vec3 v=pos/16000.+(head?vec3(0.):cold*pad/3000.)+blink*hlook.z/8000.+lens*hlook.w/40000.;
+  if(abs(m-24.)<.1)v.z-=.005;
+  if(head){
+   vec3 k=pad+127.;
+   vec2 uv=k.xy+256.*vec2(mod(k.z,4.),mod(floor(k.z*.25),4.));
+   atlas=vec3((uv+vec2(887.*(1.-isGirl),0.))/vec2(1774.,887.),floor(k.z/16.));
+  }
   bool tail=(abs(m-1.)<.2||(m>12.5&&m<15.5)||abs(m-20.)<.25||abs(m-25.)<.25)
     &&v.z<1.127&&abs(v.x)<.24;
   if(tail){
@@ -315,6 +330,11 @@ vec3 huayiSmile(vec3 vertex,float strength){
    p.z-=.014*action.x*smoothstep(.728,.914,v.z);
    p.y+=.003*action.x*smoothstep(.875,1.003,v.z);
   }
+  if(!head){
+   float fit=.929-.036*isGirl;
+   p.x*=mix(1.,fit,smoothstep(.08,.75,v.z)*(1.-smoothstep(1.44,1.515,v.z)));
+   p.y*=mix(1.,.97-.023*isGirl,smoothstep(.72,.98,v.z)*(1.-smoothstep(1.42,1.52,v.z)));
+  }
   mat2 yaw=mat2(hlook.x,-hlook.y,hlook.y,hlook.x);
   vec3 n=spin(q,nn/127.);
   local=v;N=normalize(vec3(yaw*n.xy,n.z));
@@ -326,7 +346,7 @@ vec3 huayiSmile(vec3 vertex,float strength){
   if(abs(m-3.)<.35||abs(m-22.)<.35)color*=sleeve;
   if(abs(m-5.)<.35)color*=slate;
   if(abs(m-13.)<.38||abs(m-17.)<.38)color*=navy;
-  if(abs(m-21.)<.38)color*=wardrobe<.5?red:wardrobe<1.5?vec3(.087,.113,.186):vec3(.855,.837,.786);
+  if(abs(m-21.)<.38)color*=abs(wardrobe-1.)<.1?vec3(.087,.113,.186):red;
   tint0=color;kind=m;
   gl_Position=vp*vec4(wp,1.);
  }`;
@@ -334,7 +354,9 @@ vec3 huayiSmile(vec3 vertex,float strength){
  varying vec3 N,tint0,wp,local;varying float kind;
  uniform vec3 eye,light;
  uniform float dark,flurry,isGirl,wardrobe;
- uniform sampler2D crestMap;
+ varying vec3 atlas;
+ uniform sampler2D crestMap,faceMap;
+ uniform float hasPortrait;
  uniform float oldMark;
  float rand(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
  float band(float x,float width,float aa){return 1.-smoothstep(width-aa,width+aa,abs(fract(x+.5)-.5));}
@@ -362,14 +384,30 @@ vec3 huayiSmile(vec3 vertex,float strength){
   float face=float(abs(kind-10.)<.28);
   float pack=float(abs(kind-11.)<.28);
   float boots=float(abs(kind-12.)<.28);
-  float hair=face*(1.-smoothstep(.17,.351,tint0.r));
+  float hair=face*float(abs(atlas.z-1.)<.24);
   float skin=face*(1.-hair)+float(abs(kind-7.)<.31);
   vec3 albedo=tint0;
   float shell=float(abs(wardrobe-2.)<.1);
   float aa=clamp(length(eye-wp)*.0074,.015,.318);
   if(abs(kind-14.)<.3)albedo*=tartan(local,aa)*vec3(.914,.887,.895);
-  vec3 jersey=mix(vec3(.173,.167,.196),vec3(.886,.82,.745),isGirl);
-  jersey*=.919+.031*sin(local.x*1112.)+.021*cos(local.z*1218.);
+  vec3 autumnKnit=mix(vec3(.247,.263,.32),vec3(.847,.806,.728),isGirl);
+  vec3 winterKnit=mix(vec3(.169,.162,.182),vec3(.872,.81,.747),isGirl);
+  vec3 jersey=mix(autumnKnit,winterKnit,shell);
+  float rib=sin(local.x*1106.+local.z*441.)*cos(local.z*398.+local.x*58.);
+  float hem=local.z-1.469-local.x*local.x*2.34;
+  jersey*=(.93-.035*rib-.019*cos(local.z*1165.))*(1.-.24*exp(-abs(hem)*514.));
+  jersey*=.924+.076*cos(local.x*41.);
+  if(abs(kind-7.)<.21&&local.z<1.10){
+   float across=local.y-.059;
+   float hand=1.-smoothstep(.784,.824,local.z);
+   float bend=.014*cos(across*50.-.15);
+   float knuckles=pow(.5+.5*cos((across-.0275)*337.8),1.25);
+   float bones=knuckles*exp(-pow(abs(local.z-.77+bend)*36.,2.));
+   float tendons=(.5+.5*cos((across-.03+(local.z-.78)*.12)*328.))*exp(-abs(local.z-.792)*49.);
+   albedo*=vec3(.881,.815,.829)*(.907+.091*hand);
+   albedo*=.949+.061*tendons+.113*bones;
+   albedo-=vec3(.013,.045,.041)*hand*(1.-knuckles);
+  }
   if(abs(kind-16.)<.32||abs(kind-24.)<.32)albedo*=jersey;
   if(abs(kind-1.)<.01){
    vec3 navy=vec3(.114,.161,.252),white=wardrobe>2.5?vec3(.954,.946,.914):vec3(.933,.901,.861);
@@ -390,9 +428,11 @@ vec3 huayiSmile(vec3 vertex,float strength){
     float dia=mix(.054,.063,shell);
     vec2 uv=.5-p/dia;
     float radius=length(p)/dia;
-    if(shell>.5&&oldMark>.5){
-     float red=length(vec2(p.x*2.5,p.y))-.008;
-     albedo=mix(albedo,vec3(.771,.051,.106),1.-smoothstep(-.0008,.001,red));
+    if(shell>.5){
+     vec2 s=abs(p);float red=max(s.x-.00094,s.y-.0085);
+     red=min(red,max(s.x-.0029,abs(s.y-.004)-.0011));
+     red=min(red,max(s.x-.00197,s.y-.00089));
+     albedo=mix(albedo,vec3(.862,.075,.092),1.-smoothstep(-.00048,.00062,red));
     }else{
      // A sewn, off-white twill disk, with the local English-ring school seal.
      vec3 printColor=texture2D(crestMap,uv).rgb;
@@ -417,6 +457,37 @@ vec3 huayiSmile(vec3 vertex,float strength){
     albedo+=skin*front*vec3(.049,-.013,-.014)*exp(-dot(cheek,cheek));
     albedo+=skin*front*vec3(.011,-.043,-.032)*exp(-dot(lip,lip));
   }
+  if(face>.5&&hasPortrait>.5){
+    vec3 q=(local-vec3(0.,.016,1.609))*1000.;
+    vec3 tex=texture2D(faceMap,atlas.xy).rgb;
+    if(hair>.5){
+      float a=(1.-smoothstep(.169,.31,tex.r))*smoothstep(21.,81.,q.y)*smoothstep(-12.,31.,q.z);
+      albedo=mix(albedo,tex*vec3(1.08,1.06,1.074),a*.52);
+      float comb=mix(q.x+.21*q.z+1.1*sin(q.z*.084+q.x*.022),q.z+q.y*.37+sin(q.y*.15)*1.4,isGirl*smoothstep(44.,72.,abs(q.x)));
+      float filaments=.032*sin(comb*4.1)+.043*sin(comb*2.56)+.031*cos(comb*1.13);
+      float sheen=pow(max(0.,1.-abs(local.z-1.686+.01*sin(q.x*.078))*46.),2.);
+      albedo=albedo*(.961+filaments)+sheen*vec3(.026,.024,.019);
+    }else if(atlas.z>5.5){
+      albedo*=1.079;
+    }else{
+      float factor=smoothstep(33.,67.,q.y)*(1.-smoothstep(54.,71.,abs(q.x)));
+      float chin=smoothstep(-100.,-79.,q.z);
+      float boundary=abs(q.x)+.67*max(0.,-q.z-58.);
+      factor*=chin*(1.-smoothstep(48.,64.,boundary));
+      vec2 fromeye=(vec2(abs(q.x),q.z)-vec2(32.,11.))/vec2(19.3,7.9);
+      factor*=smoothstep(.76,1.26,length(fromeye));
+      float lip=float(abs(atlas.z-3.)<.3);
+      if(abs(atlas.z-2.)<.26)factor*=.26;
+      if(abs(atlas.z-4.)<.26)factor*=.84;
+      if(atlas.z>4.7){factor=0.;albedo*=vec3(.953,.859,.831);}
+      float temple=smoothstep(27.,62.,q.z);
+      factor*=1.-(1.-smoothstep(.13,.32,tex.r))*(1.-lip)*smoothstep(24.,49.,abs(q.x))*temple;
+      vec3 c=tex*mix(vec3(1.09,1.066,1.065),vec3(1.094,1.088,1.069),isGirl);
+      albedo=mix(albedo,c,clamp(factor*.922,0.,.985));
+      float lid=1.-smoothstep(.96,1.76,length(fromeye));
+      albedo*=vec3(1.)-lid*vec3(.057,.093,.11);
+    }
+  }
   float lamplight=clamp(dot(n,graze)*.55+.45,0.,1.);
   float rim=pow(1.-cosV,3.42);
   float sh=pow(clamp(dot(n,halfv),0.,1.),mix(16.,29.,hair));
@@ -435,7 +506,9 @@ vec3 huayiSmile(vec3 vertex,float strength){
   col+=vec3(1.,.657,.345)*(acol*(.173+.789*dark)+dark*pow(lamplight,6.)*(.058+pack*.029));
   float fibre=rand(floor(local*781.));
   col+=vec3(.016,.016,.019)*(fibre-.48)*(1.-skin*.77);
-  col+=vec3(.056,.037,.028)*hair*pow(lamplight,2.5)*(.66+.34*sin(local.z*559.+local.x*238.));
+  col+=vec3(.054,.033,.022)*hair*pow(lamplight,2.5)*(.74+.26*sin(local.z*559.+local.x*238.));
+  float edge=pow(clamp(1.-cosV,0.,1.),2.55)*pow(clamp(dot(n,normalize(vec3(-.79,-.45,.43)))*.55+.45,0.,1.),2.);
+  col+=edge*vec3(.33,.185,.089)*(.42+hair*.89+dark*.45);
   col=mix(col,col/(1.+max(col-vec3(.802),vec3(0.))*.53),skin);
   // Sparse snow crystals on upward folds, stable in cloth space.
   float dust=flurry*(1.-boots)*smoothstep(.45,.88,n.z)*smoothstep(1.18,1.39,local.z);
@@ -467,11 +540,21 @@ vec3 huayiSmile(vec3 vertex,float strength){
    if(!g.getProgramParameter(link,g.LINK_STATUS))throw Error('人物图层 '+g.getProgramInfoLog(link));
    this.attr=['pos','nn','diffuse','joints','pad','blink','lens'].map(k=>g.getAttribLocation(link,k));
    this.slot=web2?12:0;
-   this.u={};for(let k of ['vp','bone','root','hlook','wardrobe','isGirl','eye','light','dark','flurry','smile','crestMap','oldMark','action'])this.u[k]=g.getUniformLocation(link,k==='bone'?'bone[0]':k);
+   this.u={};for(let k of ['vp','bone','root','hlook','wardrobe','isGirl','eye','light','dark','flurry','smile','crestMap','oldMark','action','faceMap','hasPortrait'])this.u[k]=g.getUniformLocation(link,k==='bone'?'bone[0]':k);
   }
   async ensure(ids=[2,6]){
    const unique=[...new Set(ids.map(id=>id&4?1:0))];
-   const [badge]=await Promise.all([crest(),...unique.map(fetchOne)]);
+   const [badge,portrait]=await Promise.all([crest(),lookAtlas(),...unique.map(fetchOne)]);
+   if(portrait&&!this.portrait){
+    const g=this.gl;this.portrait=g.createTexture();g.activeTexture(g.TEXTURE0+this.slot+1);g.bindTexture(g.TEXTURE_2D,this.portrait);
+    const unflip=g.getParameter(g.UNPACK_FLIP_Y_WEBGL);
+    g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,portrait);
+    g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,unflip);
+    for(let k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,this.v2?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);if(this.v2)g.generateMipmap(g.TEXTURE_2D)
+   }
    if(!this.crest){
     const g=this.gl;
     this.crest=g.createTexture();g.activeTexture(g.TEXTURE0+this.slot);g.bindTexture(g.TEXTURE_2D,this.crest);
@@ -503,6 +586,8 @@ vec3 huayiSmile(vec3 vertex,float strength){
    let g=this.gl,U=this.u;
    g.useProgram(this.program);
    g.activeTexture(g.TEXTURE0+this.slot);g.bindTexture(g.TEXTURE_2D,this.crest);g.uniform1i(U.crestMap,this.slot);
+   g.activeTexture(g.TEXTURE0+this.slot+1);g.bindTexture(g.TEXTURE_2D,this.portrait||this.crest);g.uniform1i(U.faceMap,this.slot+1);
+   g.uniform1f(U.hasPortrait,this.portrait?1:0);
    g.uniformMatrix4fv(U.vp,false,cam.vp);g.uniform3fv(U.eye,cam.p);
    g.uniform3fv(U.light,frame.sun||[-.574,-.653,.441]);g.uniform1f(U.dark,frame.night||0);g.uniform1f(U.flurry,frame.snow??1);
    for(let model of frame.actors||[]){
@@ -511,7 +596,7 @@ vec3 huayiSmile(vec3 vertex,float strength){
     if(this.v2)g.bindVertexArray(what.vao);else this.bind(what);
     g.uniform4fv(U.bone,data);g.uniform4f(U.root,p[0],p[1],p[2],scale);
     g.uniform4f(U.hlook,Math.cos(yaw),Math.sin(yaw),blink,(1.-blink)*eyes);
-    g.uniform1f(U.wardrobe,id&3);g.uniform1f(U.isGirl,f);g.uniform1f(U.smile,model.smile||0);
+    g.uniform1f(U.wardrobe,id===3?0:id&3);g.uniform1f(U.isGirl,f);g.uniform1f(U.smile,model.smile||0);
     g.uniform1f(U.oldMark,model.oldMark?1:0);
     g.uniform3f(U.action,model.sit||0,model.seatHeight||0,model.wave||0);
     g.drawElements(g.TRIANGLES,what.len,g.UNSIGNED_INT,0)
