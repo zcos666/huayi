@@ -3,8 +3,8 @@
 'use strict';
 const BASE = new URL(self.registration.scope);
 const PREFIX = 'huayi-7-visit-' + BASE.pathname + '-';
-const CORE = PREFIX + '38480f846bb9eb3-cover', SEEN = PREFIX + 'photos-v2';
-const Home = BASE.href, Program = new URL('campus7.js?v=ebf65a2544e91c',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
+const CORE = PREFIX + 'b367c127bf4bc30-cover', SEEN = PREFIX + 'photos-v2';
+const Home = BASE.href, Program = new URL('campus7.js?v=ecab85ffda8d65',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
 const shell = [Home,Program,Hero];
 const io = (url,mode='default') => fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:mode,mode:'same-origin'});
 function ok(res) {return res.status===200 && res.type==='basic' && !res.redirected}
@@ -74,7 +74,8 @@ async function reuse(req,pending){
   if(cached)return cached
  }catch{}
  const r=await fetch(req);
- if(ok(r)&&/^image\//.test(r.headers.get('Content-Type')||''))pending.task=remember(req.url,r.clone()).catch(()=>{});
+ const ct=(r.headers.get('Content-Type')||'').toLowerCase();
+ if(ok(r)&&(!ct||/^image\/|^application\/octet-stream\b/.test(ct)))pending.task=remember(req.url,r.clone()).catch(()=>{});
  return r
 }
 self.addEventListener('fetch',e=>{
