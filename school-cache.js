@@ -3,8 +3,8 @@
 'use strict';
 const BASE = new URL(self.registration.scope);
 const PREFIX = 'huayi-7-visit-' + BASE.pathname + '-';
-const CORE = PREFIX + '521a27b2d0e1b4d-cover', SEEN = PREFIX + 'photos-v2';
-const Home = BASE.href, Program = new URL('campus7.js?v=d464f8beed66ca',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
+const CORE = PREFIX + '48a5e552912a98a-cover', SEEN = PREFIX + 'photos-v2';
+const Home = BASE.href, Program = new URL('campus7.js?v=5ab4891653af8c',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
 const shell = [Home,Program,Hero];
 const io = (url,mode='default') => fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:mode,mode:'same-origin'});
 function ok(res) {return res.status===200 && res.type==='basic' && !res.redirected}
