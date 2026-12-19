@@ -92,13 +92,18 @@ class Footing{
    for(const [test,floor]of this.deck)if(test(x,y)){closest=floor;pad=true;break}
    if(!pad&&!this.bridge(x,y))for(const test of this.water)if(test(x,y))return NaN;
   }
+  if(typeof top9==='function'&&y>=-84&&y<=-30&&Math.abs(x)<=11.2){
+   const top=top9(this,x,y,z,closest);
+   if(top>closest)return top;
+   if(z>.49&&z<.56&&closest<.31&&Math.abs(z-closest)<.56)return closest
+  }
   if(Math.abs(z-closest)>(arrive?.68:.333))return NaN;
   return closest
  }
  hit(x,y,z,r=BODY){
   let peak=0,id=-1;
   for(const b of this.table.get(this.key(x,y))||this.empty){
-   if(z+.187>=b.t||z+1.731<=b.b)continue;
+   if(z+.187>=b.t||Math.max(z,this.airZ9??z)+1.731<=b.b)continue;
    const dx=x-b.x,dy=y-b.y;
    const ax=dx*b.c+dy*b.s;
    if(Math.abs(ax)>=b.w+r)continue;
@@ -207,7 +212,7 @@ class Walker{
   const {x=0,y=0,z=0,run=false,quiet=false}=input;
   const norm=Math.max(1,Math.hypot(x,y));
   const A=Math.sin(this.yaw),B=Math.cos(this.yaw),sp=(this.fly?(run?49:17.4):(run?5.606:2.56))/norm;
-  const e=1-Math.exp(-dt*(this.fly?8:16));
+  const airborne=this.nav.airZ9!=null;const e=1-Math.exp(-dt*(this.fly?8:airborne?(x||y?5.7:2.15):16));
   this.vx=lerp(this.vx,(A*y+B*x)*sp,e);this.vy=lerp(this.vy,(B*y-A*x)*sp,e);
   this.vz=lerp(this.vz,this.fly?z*sp*.815:0,e);
   if(Math.abs(this.vx)+Math.abs(this.vy)+Math.abs(this.vz)<.015)this.vx=this.vy=this.vz=0;
@@ -220,8 +225,8 @@ class Walker{
   }else if(this.vx||this.vy){
    d=this.nav.move(this.p,dt*this.vx,dt*this.vy);
    let rate=(run?1.281:.927);
-   this.travel+=d/rate;
-   if(this.travel>this.foot+.51){
+   if(!airborne)this.travel+=d/rate;
+   if(!airborne&&this.travel>this.foot+.51){
     this.foot++;
     let direction=Math.atan2(this.vx,this.vy),a=direction+(this.foot%2?1:-1)*.087;
     let side=(this.foot%2?.103:-.103);
@@ -237,7 +242,7 @@ class Walker{
    this.fov=lerp(this.fov,run?(this.fly?86:83):this.fly?77:76,1-Math.exp(-dt*4.72));
   }
   this.height=lerp(this.height,this.p[2]+HEAD+this.eyeOffset,1-Math.exp(-dt*(this.fly?25:17)));
-  this.bob=lerp(this.bob,!quiet&&!this.fly&&d>.003?(run?1.45:1):0,1-Math.exp(-dt*13));
+  this.bob=lerp(this.bob,!quiet&&!airborne&&!this.fly&&d>.003?(run?1.45:1):0,1-Math.exp(-dt*13));
   this.roll*=Math.exp(-dt*9);
   return d
  }

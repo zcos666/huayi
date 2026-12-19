@@ -41,7 +41,26 @@ const StageRig=(()=>{
  const parents=[-1,0,1,1,0,4,5,0,7,8,1,10,11,1,13,14,2,12,15];
  function solve(id,time,o={}){
   const girl=!!(id&4),winter=(id&3)===2,scale=girl?.938:1,seed=girl?1.722:.333;
-  const pace=(o.d||0)/scale,walk=o.m||0,still=1-walk,cy=tau*(pace/1.244+.026);
+  // Blend into the existing two-link solver so that footwear, straps and
+  // the head use the same joint constraints as the walk cycle. Phase is
+  // clamped at 0 before liftoff and at 1 during the landing compression.
+  const j9=o.jump9;
+  const t9=j9?min(1,max(0,j9.phase)):0,load9=j9?min(1,max(0,j9.bend)):0;
+  const run9=j9?min(1,max(0,j9.run)):0;
+  const air9=j9?at(0,.20,t9)*(1-at(.78,1,t9)):0;
+  // Keep the running gait out of the rig at both points of contact, even
+  // when the legs are straight and compression alone would have vanished.
+  const w9=j9&&Number.isFinite(j9.weight)?min(1,max(0,j9.weight)):air9+(1-air9)*load9;
+  const tuck9=j9?at(.045,.48,t9)*(1-at(.55,.965,t9)):0;
+  const push9=j9?at(0,.26,t9)*(1-at(.33,.91,t9)):0;
+  const lead9=girl?1:-1;
+  if(w9){
+   const loose9=1-w9;
+   o={...o,grip:(o.grip||0)*loose9,tuck:(o.tuck||0)*loose9,rail:(o.rail||0)*loose9,
+      lean:(o.lean||0)*loose9,swish:(o.swish||0)*loose9,heel:(o.heel||0)*loose9,
+      turn:(o.turn||0)*(1-.65*w9),settle:(o.settle||0)*loose9};
+  }
+  const pace=(o.d||0)/scale,walk=(o.m||0)*(1-w9),still=1-walk,cy=tau*(pace/1.244+.026);
   const sprint=walk*(o.run||0);
   const counter=cos(cy-.168),osc=sin(cy-.168),tick=time*2.36+seed,breath=sin(tick),sigh=cos(tick*.77);
   const turn=(o.turn??0),sit=o.sit||0,lean=o.lean||0,rail=o.rail||0,wait=o.waiting??0;
@@ -54,6 +73,10 @@ const StageRig=(()=>{
   const cadence=mix(.86-.0255*cos(2*cy-.072),.856-.024*cos(2*cy-1.053),sprint);
   const hips=[slouch*(1-.9*sit)+.013*turn, .003+lean*.042+rail*.022-.068*sin(sit*PI)-.014*sit,
      mix(mix(.895,cadence,walk)-.006*abs(turn)-.006*rail-crouch+.0019*breath,.512+(o.seatHeight||0),sit)];
+  if(w9){
+   hips[1]-=.054*load9;
+   hips[2]-=(.105-.036*run9)*load9;
+  }
   const hrot=rot(-.086*turn+.078*counter*walk,.028-.067*sit,slouch*.73);
   const plans=[-1,1].map(side=>{
    const phase=((cy/tau+(side<0?.5:0))%1+1)%1, contact=.548-.241*sprint,air=max(0,(phase-contact)/(1-contact)),lift=sin(PI*air);
@@ -63,8 +86,11 @@ const StageRig=(()=>{
    const slope=-2*reach*(1-contact)/contact;
    const stride=phase<contact?reach-2*reach*phase/contact:-reach+2*reach*ease(air)+slope*air*(air-1)*(2*air-1)*(1.-2.38*sprint*air*(1.-air));
    const casual=side*(girl?.064:-.07)+.007*seed;
-   const fore=mix(mix(casual,stride,walk),side>0?.477:.385,sit);
+   const leading9=side===lead9;
+   let fore=mix(mix(casual,stride,walk),side>0?.477:.385,sit);
+   if(w9)fore+=tuck9*(leading9?.062+.132*run9:-.114-.137*run9);
    let up=(.075*lift+.01*sin(PI*air*2))*walk+sprint*lift*(.153+.093*sin(1.76*PI*air+.093)+.132*air*air*air);
+   if(w9)up+=tuck9*(leading9?.089+.110*run9:.069+.086*run9);
    let swivel=0;
    if(o.spin>0&&o.spin<1){
     // Shuffle the two feet in turn. A planted shoe stays in the world frame.
@@ -80,11 +106,12 @@ const StageRig=(()=>{
    const heel=(o.heel||0)*+(side===(o.heelSide??1));
    const r=phase/contact;
    const rocking=phase<contact?.18*(1-at(0,.254,r))-.43*at(.653,1,r):mix(-.43,.18,ease(air))-.157*sin(2*PI*air);
-   const toe=rocking*walk-.61*heel-.528*sprint*lift*(1-air);
+   const toe=rocking*walk-.61*heel-.528*sprint*lift*(1-air)
+      -air9*(leading9?.20+.09*run9:.41+.225*run9)-.081*push9;
    // The outsole plane is the support function of the shoe, including its toe rocker.
    let support=0,track=0;
    for(let [y,z]of profileSole){const dz=-(.077+(z-.077)*cos(toe)+y*sin(toe));if(dz>support){support=dz;track=y}}
-   let sole=[side*mix(.11+(girl?-.012:.014),.086,walk)+.019*sit*side,fore-.141*heel,up+support-.001+(o.stepZ?.[side>0?1:0]||0)];
+   let sole=[side*mix(.11+(girl?-.012:.014),.086,walk)+.019*sit*side,fore-.141*heel,up+support-.001+(o.stepZ?.[side>0?1:0]||0)*(1-air9)];
    if(swivel)sole=rotate(rz(swivel),sole);
    let ankle=sum(sole,[0,0,.077]);
    return {sole,ankle,up,track,swivel,toe}
@@ -100,14 +127,15 @@ const StageRig=(()=>{
    hips[2]=min(hips[2],reach)-h*h/.088
   }
   bones[0]=pivot(hrot,hip,hips);
-  const spineQ=rot(-turn*.336-.128*counter*walk+.017*sigh+wait*.047,-.042-.072*walk-.09*sit-.064*rail-.008*breath-lean*.106,-slouch*.88+.042*turn+.01*breath);
+  const spineQ=rot(-turn*.336-.128*counter*walk+.017*sigh+wait*.047,-.042-.072*walk-.09*sit-.064*rail-.008*breath-lean*.106-.228*load9-(.018+.112*run9)*air9,-slouch*.88+.042*turn+.01*breath);
   bones[1]=pivot(spineQ,hip,hips);
   const headPos=point(bones[1],headPivot);headPos[2]-=.009;
-  const headQ=prod(spineQ,rot(-turn*.85-look-.017*sin(tick*.663)+.048*counter*walk,.046+walk*.06+sit*.056+(o.nod||0)+.0067*sigh+.025*rail+.013*sin(tick*1.07)-.011*walk*cos(cy*2-.19),-.054*turn+.018*breath));
+  const headQ=prod(spineQ,rot(-turn*.85-look-.017*sin(tick*.663)+.048*counter*walk,.046+walk*.06+sit*.056+(o.nod||0)+.0067*sigh+.025*rail+.013*sin(tick*1.07)-.011*walk*cos(cy*2-.19)+.144*load9+.067*push9,-.054*turn+.018*breath));
   bones[2]=pivot(headQ,headPivot,headPos);
-  const bounce=walk*.018*(.5-.5*cos(2*cy-.65))+(o.settle||0);
+  const bounce=walk*.018*(.5-.5*cos(2*cy-.65))+(o.settle||0)
+     +.014*tuck9-.009*push9-.006*load9;
   bones[3]=chain(bones[1],pivot(rot(-.04*sin(cy-.71)*walk,.028*walk*sin(2*cy-.63)+.008*sigh+.17*sit,.031*walk*sin(cy-.62)+.014*turn),packPivot,sum(packPivot,[.01*walk*sin(cy-.55),-.004-.12*bounce,bounce])));
-  bones[16]=chain(bones[2],pivot(rot(.142*walk*sin(cy-.88)+.087*sigh+(o.swish||0),-.161-(winter?.354:0)-max(0,o.nod||0)-.141*walk-.032*(sit+rail)+.121*walk*cos(2*cy-.88)+.04*breath-.147*abs(turn),-.048*sigh-.419*turn-.34*(o.look||0)),[0,-.094,1.62]));
+  bones[16]=chain(bones[2],pivot(rot(.142*walk*sin(cy-.88)+.087*sigh+(o.swish||0),-.161-(winter?.354:0)-max(0,o.nod||0)-.141*walk-.032*(sit+rail)+.121*walk*cos(2*cy-.88)+.04*breath-.147*abs(turn)-.228*tuck9+.069*push9-.108*load9,-.048*sigh-.419*turn-.34*(o.look||0)),[0,-.094,1.62]));
   for(let side of [-1,1]){
    let j=side<0?4:7,hipJ=anchors[j],kneeJ=anchors[j+1],ankleJ=anchors[j+2];
    const {sole,ankle,up,track,swivel,toe}=plans[side<0?0:1];
@@ -136,6 +164,16 @@ const StageRig=(()=>{
    wr=lerp(wr,[side*(.402+.051*sin(time*8.09)),.258,1.565+.012*breath+.013*cos(time*7.61)],wave);
    wr=lerp(wr,[side*.467,.174,.943],restArm);
    wr=lerp(wr,[side*(winter?.164:.149)*corr,winter?.084:.071,1.017],tuck);
+   if(w9){
+    const drive9=side===lead9?-1:1;
+    const swing9=drive9*run9;
+    const airborne9=[side*(.307+.041*tuck9-.034*swing9+(winter?.022:0)),
+      .077+.216*push9+swing9*.251,
+      .922+.269*push9+(.121+.043*push9)*swing9];
+    const brace9=[side*(.281+(winter?.033:0)),(t9<.5?-.234:.142)+swing9*.091,t9<.5?.964:.899];
+    const arm9=at(0,.286,t9)*(1-at(.71,1,t9));
+    wr=lerp(wr,lerp(brace9,airborne9,arm9),w9);
+   }
    let goal=point(bones[1],wr);
    const seatPalm=o.palmSide===side;
    if(sit>0){
@@ -146,7 +184,7 @@ const StageRig=(()=>{
    if(restArm&&o.railTarget)goal=lerp(goal,o.railTarget,restArm);
    if(o.reach&&o.reach[side]){let aim=o.reach[side];goal=lerp(goal,aim,aim[3]??1)}
    let diff=sub(goal,sh);if(hypot(...diff)>.574)goal=sum(sh,mul(unit(diff),.574));
-   const pole=rotate(spineQ,[side*(.36+.67*wave+.21*grip+.035*tuck+.69*sit),-.94-.091*sw,-.094-.727*sprint-2.65*grip-1.86*wave-.73*restArm]);
+   const pole=rotate(spineQ,[side*(.36+.67*wave+.21*grip+.035*tuck+.69*sit),-.94-.091*sw,-.094-.727*sprint-2.65*grip-1.86*wave-.73*restArm-.714*push9]);
    const el=hinge(sh,goal,pole,.284,.296);
    const hi=bone(sh0,el0,sh,el,side*(-.13*grip-.08*wave));
    const low=bone(el0,wr0,el,goal,side*(.27*grip+.29*restArm));
@@ -159,7 +197,7 @@ const StageRig=(()=>{
    pal=slerp(pal,prod(spineQ,rot(0,-.507,.674*side)),tuck);
    bones[j+2]=pivot(pal,wr0,goal);
    const knuck=[wr0[0]-.005*side,.059,.763];
-    bones[side<0?17:18]=chain(bones[j+2],pivot(ry(side*(.063+.632*grip+.082*walk+.815*sprint-.397*wave-.066*restArm)),knuck));
+    bones[side<0?17:18]=chain(bones[j+2],pivot(ry(side*(.063+.632*grip+.082*walk+.815*sprint-.397*wave-.066*restArm+.231*air9)),knuck));
   }
   const blink=(((time+seed*.834)%3.991+3.991)%3.991);
   const glance=.083*Math.tanh(sin(tick*.83)*5)+.076*Math.tanh(sin(.442*tick-.4)*7);
@@ -175,16 +213,20 @@ const StageRig=(()=>{
 })();
 function pose(frame,id,p,yaw,opts={}){
  let performer=StageRig.solve(id,frame.time,opts);
- performer.p=p;performer.yaw=yaw;performer.data=StageRig.flatten(performer);
+ // The mesh uses the ballistic height in metres, independent of rig scale.
+ // The soft body shadow stays at the actual floor. Shoe contact occlusion
+ // uses world foot height so it disappears progressively on lift-off.
+ const lift9=opts.jump9?Math.max(0,opts.jump9.height||0):0;
+ performer.p=lift9?[p[0],p[1],p[2]+lift9]:p;performer.yaw=yaw;performer.data=StageRig.flatten(performer);
  (frame.actors??=[]).push(performer);
  if(!frame.ground)frame.ground=new Float32Array(8);
  if(!frame.soles)frame.soles=new Float32Array(16);
  let h=(frame.actors.length-1)*8;
  for(let j=0;j<2;j++){
   let [u,v,z]=performer.feet[j],x=u*performer.scale,y=(v+.041)*performer.scale;
-  frame.soles.set([p[0]+Math.cos(yaw)*x+Math.sin(yaw)*y,p[1]+Math.cos(yaw)*y-Math.sin(yaw)*x,p[2]+z*performer.scale,yaw],h+4*j)
+  frame.soles.set([p[0]+Math.cos(yaw)*x+Math.sin(yaw)*y,p[1]+Math.cos(yaw)*y-Math.sin(yaw)*x,performer.p[2]+z*performer.scale,yaw],h+4*j)
  }
- frame.ground.set([...p,1],frame.ground[3]?4:0);
+ frame.ground.set([...p,1/(1+2.2*lift9)],frame.ground[3]?4:0);
  return performer
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=StageRig;
