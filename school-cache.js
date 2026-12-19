@@ -3,15 +3,15 @@
 'use strict';
 const BASE = new URL(self.registration.scope);
 const PREFIX = 'huayi-7-visit-' + BASE.pathname + '-';
-const CORE = PREFIX + 'cc71d8a5776295c-cover', SEEN = PREFIX + 'cc71d8a5776295c-photos';
-const Home = BASE.href, Program = new URL('campus7.js?v=f2892bbf5b2caa',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
+const CORE = PREFIX + '2c7bc8dcbd5c760-cover', SEEN = PREFIX + 'photos-v1';
+const Home = BASE.href, Program = new URL('campus7.js?v=844cb7dbe826a5',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
 const shell = [Home,Program,Hero];
 const io = (url,mode='default') => fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:mode,mode:'same-origin'});
 function ok(res) {return res.status===200 && res.type==='basic' && !res.redirected}
 async function storeShell(){
  const c=await caches.open(CORE);
  await Promise.all(shell.map(async url=>{
-  const r=await io(url,'force-cache');
+  const r=await io(url,url===Home?'no-cache':'force-cache');
   if(!ok(r))throw Error('unavailable');
   if(url===Home&&!(await r.clone().text()).includes(new URL(Program).search))throw Error('version');
   await c.put(url,r)
@@ -36,6 +36,7 @@ async function page(req){
  // Read the current release whenever possible. The cached release stays
  // paired with its own code and artwork while a newer worker installs.
  const request=fetch(req);
+ request.catch(()=>{});
  let timeout;
  try{
   const res=await Promise.race([request,new Promise(resolve=>{timeout=setTimeout(resolve,2200)})]);
@@ -48,8 +49,16 @@ async function page(req){
 }
 let writes=0;
 async function remember(key,response){
+ const size=Number(response.headers.get('Content-Length')||0);
+ if(size>1500000)return;
  const c=await caches.open(SEEN);
- await c.put(key,response);
+ try{
+  await c.put(key,response.clone());
+ }catch{
+  const entries=await c.keys();
+  for(const old of entries.slice(0,Math.max(24,Math.ceil(entries.length/3))))await c.delete(old);
+  try{await c.put(key,response)}catch{return}
+ }
  // Bounded by entry count; a photo is typically 30–260 KiB.
  if(writes++%8===0) {
   const entries=await c.keys();
