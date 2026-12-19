@@ -1913,4 +1913,27 @@ body.touch #walkUI #jump9 kbd,#walkUI #jump9[hidden],body:is(.air,.running,.acti
 #liteLeap9[hidden]{display:none!important}
 @media(min-aspect-ratio:1/1){#liteLeap9{left:36%;bottom:7%;height:65vh}}
 
+/* If a player turns the phone during the opening, keep the whole current
+   frame. Leave both the playback position and the original source alone. */
+@media(orientation:landscape){body #movie[data-format10=tall]{object-fit:contain}}
+@media(orientation:portrait){body #movie[data-format10=wide]{object-fit:contain}}
+@media(orientation:portrait) and (max-width:600px){
+ body.touch #coach7[data-lesson="1"] #coachBox7 span::after{content:"横屏玩，视野更宽";display:block;font:400 12px/1.57 var(--sans);color:#486372}
+}
+@media(orientation:landscape) and (max-height:580px){
+ body.touch{--side7:max(12px,calc(env(safe-area-inset-right) + 9px));--low7:max(12px,calc(env(safe-area-inset-bottom) + 7px));--top7:max(9px,calc(env(safe-area-inset-top) + 6px));--leftHand:max(15px,calc(env(safe-area-inset-left) + 9px));--mini7:clamp(104px,min(16vw,36vh),141px)}
+ body.touch #walkUI #where,body.touch #walkUI #nearby,body.touch #walkUI #lightWalk7{left:var(--leftHand)}
+ body.touch:not(.lightMode) #walkUI #stick,body.touch.air #walkUI #stick{left:var(--leftHand)!important;width:clamp(88px,27vh,112px);height:clamp(88px,27vh,112px);bottom:var(--low7)!important}
+ body.touch #walkUI #pathBar8{left:var(--leftHand);top:calc(var(--top7) + 46px);transform:none;border-radius:13px;max-width:min(67vw,412px)}
+ body.touch #walkUI #pathBar8 button{font-size:13px;height:37px;gap:4px;padding:7px 10px}
+ body.touch #walkUI #pathBar8 .where8 svg{display:none}
+ body.touch #walkUI #front7{top:calc(var(--top7) + 49px);left:var(--leftHand);transform:none;font-size:12px;max-width:38vw;padding:7px 10px}
+ body.touch #keyDemo7.look{right:29vw;top:45%;width:44px;height:44px}
+ body.touch #walkUI #jump9{bottom:calc(var(--low7) + 59px);width:50px;height:50px;right:calc(var(--side7) + var(--mini7) + 15px)}
+}
+@media(orientation:landscape) and (max-height:345px){
+ body.touch #walkUI #pathBar8 button{font-size:12px;padding:6px 8px;height:34px}
+ body.touch #keyDemo7.look{top:47%;right:32vw;width:38px;height:38px}
+}
+
 #postPicture7{display:block;max-width:100%;max-height:42vh;max-height:42svh;margin:8px auto 15px;box-shadow:0 6px 18px #16222622;touch-action:manipulation;-webkit-touch-callout:default!important}#postPicture7[hidden]{display:none}#postNotice7{margin-block:10px}#sendHome7{background:#e6ecea;color:#17374b;font-weight:600}#inside #returnQR7.shot7{width:225px}@media(min-width:372px) and (min-height:810px){#inside #returnQR7.shot7{width:270px}}@media(max-height:672px),(max-width:349px){#inside #returnQR7.shot7{width:180px}}

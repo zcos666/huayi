@@ -239,7 +239,7 @@ class Walker{
   if(d>.0001)this.still=false;
   if(!this.still){
    this.eyeOffset*=Math.exp(-dt*5.6);
-   this.fov=lerp(this.fov,run?(this.fly?86:83):this.fly?77:76,1-Math.exp(-dt*4.72));
+   this.fov=lerp(this.fov,this.fly?(run?86:77):(run&&!this.steady10?83:76),1-Math.exp(-dt*4.72));
   }
   this.height=lerp(this.height,this.p[2]+HEAD+this.eyeOffset,1-Math.exp(-dt*(this.fly?25:17)));
   this.bob=lerp(this.bob,!quiet&&!airborne&&!this.fly&&d>.003?(run?1.45:1):0,1-Math.exp(-dt*13));
@@ -247,7 +247,7 @@ class Walker{
   return d
  }
  view(){
-  let t=this.travel*PI,b=this.bob;
+  let t=this.travel*PI,b=this.steady10?0:this.bob;
   const sway=Math.sin(t)*.018*b;
   const p=[this.p[0]+Math.cos(this.yaw)*sway,this.p[1]-Math.sin(this.yaw)*sway,this.height+b*(.007-.021*Math.cos(t*2))];
   return gaze(p,this.yaw,this.pitch+.0016*b*Math.sin(2*t),this.fov,this.roll+sway*.21)

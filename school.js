@@ -268,7 +268,7 @@ class GuideWalk{
   if(this.m>.44+this.heel*.971){
    this.foot(a,this.heel%2,false,nav.level);this.heel++
   }
-  const strength=this.paused?0:smooth(rest/.669);
+  const strength=this.paused||this.avatar.steady10?0:smooth(rest/.669);
   this.avatar.height=lerp(this.avatar.height,a[2]+HEAD+.017*Math.sin(this.m*6.44)*strength,1-Math.exp(-dt*13));
   this.avatar.fov=lerp(this.avatar.fov,fov,e);this.avatar.still=false;
   this.cam=this.avatar.view();
@@ -975,7 +975,15 @@ class Inputs{
     g.fresh=true
    }
   });
-  window.addEventListener('resize',()=>{g.sizeSoon=true;g.refreshMap?.();g.fresh=true});
+  let landscape10=innerWidth>innerHeight;
+  window.addEventListener('resize',()=>{
+   const wide=innerWidth>innerHeight;
+   if(wide!==landscape10&&g.touch){
+    this.clear(true);g.coachLast7='';g.coachAt7=0;
+    requestAnimationFrame(()=>{g.sizeSoon=true;g.refreshMap?.();if(g.page==='play')g.hintNext7?.()})
+   }
+   landscape10=wide;g.sizeSoon=true;g.refreshMap?.();g.fresh=true
+  });
   document.addEventListener('fullscreenchange',()=>{
    const is=!!document.fullscreenElement;
    setIcon($('#wide i'),is?'small':'full');el('wide').title=is?'退出全屏 F':'全屏 F';
@@ -992,6 +1000,13 @@ class Inputs{
    let x=e.clientX-a.x,y=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;
    a.len+=Math.hypot(x,y);
    let k=clamp(2.04/Math.max(390,Math.min(innerWidth,innerHeight)),.00172,.00547);
+   if(e.pointerType==='touch'&&!g.walker?.fly&&!g.act&&!g.guide&&!g.currentPlay7){
+    const d=Math.hypot(x,y),scale=d?clamp((a.len-3)/d):0;
+    const wide=innerWidth>innerHeight;
+    this.panX10=(this.panX10||0)+x*k*scale*(wide?.74:.81);
+    this.panY10=(this.panY10||0)-y*k*scale*(wide?.55:.655);
+    return
+   }
    if(e.pointerType!=='mouse')k*=1.18;
    g.turn(x*k,-y*k)
   };
@@ -1026,6 +1041,13 @@ class Inputs{
    let r=stick.getBoundingClientRect();
    let x=e.clientX-r.left-r.width*.5,y=e.clientY-r.top-r.height*.5;
    let h=r.width*.327,k=Math.max(h,Math.hypot(x,y));this.joy=[x/k,-y/k];
+   if(g.touch&&!g.walker?.fly){
+    const mag=Math.hypot(...this.joy),amount=clamp((mag-.085)/.915);
+    this.running10=mag>=(this.running10?.8:.96);
+    const speed=this.running10?(.88+.12*amount):amount;
+    const scale=mag>0?speed/mag:0;
+    this.joy=[this.joy[0]*scale,this.joy[1]*scale]
+   }
    $('#stick div').style.transform='translate('+x*h/k+'px,'+y*h/k+'px)';
   };
   stick.onpointerdown=e=>{if(this.stick!==null)return;e.preventDefault();stick.setPointerCapture(e.pointerId);this.stick=e.pointerId;push(e)};
@@ -1048,9 +1070,9 @@ class Inputs{
   bind('stride',()=>g.stride());bind('endRun',()=>g.endRun());
   el('retry').onclick=()=>location.reload()
  }
- center(){this.stick=null;this.joy=[0,0];$('#stick div').style.transform=''}
+ center(){this.running10=false;this.stick=null;this.joy=[0,0];$('#stick div').style.transform=''}
  clear(lock=false){
-  this.keys.clear();this.drag=null;this.center();this.touchButtons={};
+  this.keys.clear();this.drag=null;this.panX10=this.panY10=0;this.center();this.touchButtons={};
   for(const b of $$('.touchball'))b.classList.remove('active');
   this.g.walker?.stop();this.g.flyScroll=0;
   if(lock&&document.pointerLockElement)document.exitPointerLock()
@@ -1129,11 +1151,21 @@ class Inputs{
  read(dt){
   const has=k=>this.keys.has(k)?1:0;
   const t=this.touchButtons;
+  if(this.panX10||this.panY10){
+   const f=1-Math.exp(-dt*33);
+   if(this.g.walker?.fly||this.g.panel||this.g.act||this.g.currentPlay7)this.panX10=this.panY10=0;
+   else if(f>0){
+    const x=this.panX10||0,y=this.panY10||0;
+    const end=Math.abs(x)+Math.abs(y)<.00055;
+    this.g.turn(end?x:x*f,end?y:y*f);
+    this.panX10=end?0:x*(1-f);this.panY10=end?0:y*(1-f)
+   }
+  }
   const dx=(has('ArrowRight')-has('ArrowLeft'))*dt*1.58,dy=(has('ArrowUp')-has('ArrowDown'))*dt*1.12;
   if(dx||dy)this.g.turn(dx,dy);
   return {x:clamp(has('KeyD')-has('KeyA')+this.joy[0],-1,1),y:clamp(has('KeyW')-has('KeyS')+this.joy[1],-1,1),
    z:clamp(Math.max(has('KeyE'),has('Space'),t.up?1:0)-Math.max(has('KeyQ'),has('KeyC'),t.down?1:0),-1,1),
-   run:!!(has('ShiftLeft')||has('ShiftRight')||t.rush||(this.stick!==null&&Math.hypot(...this.joy)>.976)),quiet:this.g.photo||this.g.lowMotion}
+   run:!!(has('ShiftLeft')||has('ShiftRight')||t.rush||(this.stick!==null&&(this.g.touch&&!this.g.walker?.fly?this.running10:Math.hypot(...this.joy)>.976))),quiet:this.g.photo||this.g.lowMotion}
  }
 }
 class Campus extends Walkabouts{
@@ -1310,8 +1342,8 @@ class Campus extends Walkabouts{
   if(this.judge>=68||this.timer>3.38&&this.judge>10){
    const t=this.timer/this.judge;this.judge=0;this.timer=0;
    const min=this.weak?.407:.49;
-   if(t>.054&&this.auto>min+.041){this.auto=Math.max(min,this.auto*.8);this.sizeSoon=true}
-   if(t<.0245&&this.auto<.986){this.auto=Math.min(1,this.auto*1.122);this.sizeSoon=true}
+   if(t>(this.touch?.040:.054)&&this.auto>min+.041){this.auto=Math.max(min,this.auto*.8);this.sizeSoon=true}
+   if(t<(this.touch?.021:.0245)&&(!this.touch||(!this.escort8&&!this.jump9&&!this.input.drag&&this.input.stick===null&&!this.walker?.fly))&&this.auto<.986){this.auto=Math.min(1,this.auto*1.122);this.sizeSoon=true}
   }
  }
  home(){
@@ -1351,7 +1383,7 @@ class Campus extends Walkabouts{
   if(!this.clipPath){this.realtime();return}
   const portrait=innerWidth/innerHeight<.83;
   const url=portrait?'a/intro-port.mp4':this.clipPath;
-  this.filmPortrait=portrait;
+  this.filmPortrait=portrait;v.dataset.format10=portrait?'tall':'wide';
   v.poster=portrait?'a/intro-port-in.jpg':'a/intro-land-in.jpg';
   if(v.getAttribute('src')!==url)v.src=url;
   if(v.error){this.realtime();return}
@@ -1438,6 +1470,7 @@ class Campus extends Walkabouts{
    if(!q)return
   }else if(this.page==='tour')q=this.exhibit.view(dt,now);
   else if(this.page==='play'){
+   this.walker.steady10=this.touch||this.lowMotion;
    this.beforeJump9(dt);q=this.interactive(dt);
    this.frame=q;this.spot()
   }else if(this.page==='home')return;
@@ -2172,14 +2205,14 @@ Object.assign(Campus.prototype,{
    a.old=[...p];b.yaw=a.yaw;b.moving=a.m>.138;
    let railWeight=p[0]<-144.53&&p[0]>-145.196&&p[1]>60&&p[1]<68.589&&Math.sin(a.yaw)<-.55?1:0;
    a.rail=lerp(a.rail,railWeight*(1-a.m),1-Math.exp(-dt*5));
-   let zOff=[-1,1].map((s,i)=>{
+   let zOff=this.touch&&this.firstPerson?[0,0]:[-1,1].map((s,i)=>{
     let f=loc(p,a.yaw,s*.11,.284*Math.sin(a.d*TAU/1.244)*s);
     const h=w.nav.height(f[0],f[1],p[2]);return Number.isFinite(h)?clamp(h-p[2],-.16,.16):0
    });
    let d=a.d,m=a.m;
    b.opts={d,m,run,stepZ:zOff,swish:.11*Math.sin(a.d*5-.58)*a.m+run*.087,grip:(id&4?.805:.612)*(1-m*.77)*(1-run),tuck:.346*(1-m),lean:run*.384,turn:a.twist,look:.2*a.twist,nod:-clamp(w.pitch*.42,-.22,.27),
     rail:a.rail,gripSide:1,railSide:-1,railTarget:winterCuff(id,p,b.yaw),settle:a.m*(1-clamp(velocity))*.021};
-   cam=shoulder(this,b,q,dt)
+   if(!this.firstPerson||!this.touch)cam=shoulder(this,b,q,dt)
   }
   if(!this.firstPerson&&this.dressed&&!b.hidden){
    q.cam=cam||q.eye;
@@ -3837,9 +3870,25 @@ function rules7(g){
   rule('校园探索','exploreMore8','带路、听声音、穿风圈')+rule('我的返校照','seeMoments',n+' 张')+rule('人物与校服','dressRow',grade7(g.wear))+
   rule('约同学','planVisit',g.duoCount7?.()||'挥手、投石、同坐')+rule('校园拾趣','miniGames7','五个小游戏')+
   rule('晚言和晚云落','tinyBoats','两只纸船','coupleRow')+
+  (g.touch?rule(document.fullscreenElement?'退出全屏':innerWidth>innerHeight?'全屏玩':'横屏玩','landscape10',document.fullscreenElement?'恢复自动旋转':'全屏显示'):'')+
   rule('操作说明','manual7',g.touch?'按键指引':'H')+
   rule('设置与制作信息','tune')+shortCredit());
  press('exploreMore8',()=>g.missionList());press('seeMoments',()=>g.album());press('tune',()=>infoSheet(g));press('dressRow',()=>g.changeCoat(true));
+ if(g.touch)press('landscape10',async()=>{
+  closeSheet(g);
+  const rot=screen.orientation,el=document.documentElement;
+  if(document.fullscreenElement){
+   try{rot?.unlock?.()}catch{}
+   try{await document.exitFullscreen()}catch{}
+   return
+  }
+  try{
+   if(el.requestFullscreen)await el.requestFullscreen();
+   if(innerHeight>innerWidth&&document.fullscreenElement&&rot?.lock)await rot.lock('landscape')
+  }catch{}
+  if(innerHeight>innerWidth)g.hint('打开手机的自动旋转，再把手机横过来。',3500);
+  else if(!document.fullscreenElement)g.hint('已是横屏。当前浏览器不支持全屏。',2600)
+ });
  press('manual7',()=>g.instructions());press('planVisit',()=>g.duoMenu7());press('tinyBoats',()=>g.toBoats());
  press('openClass7',()=>classLink7(g));press('miniGames7',()=>g.postcards7())
 }
