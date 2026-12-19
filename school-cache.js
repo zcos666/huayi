@@ -3,8 +3,8 @@
 'use strict';
 const BASE = new URL(self.registration.scope);
 const PREFIX = 'huayi-7-visit-' + BASE.pathname + '-';
-const CORE = PREFIX + '49e1cb93ca9908d-cover', SEEN = PREFIX + 'photos-v2';
-const Home = BASE.href, Program = new URL('campus7.js?v=ee312b458c8d08',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
+const CORE = PREFIX + '549a5b75aa56802-cover', SEEN = PREFIX + 'photos-v2';
+const Home = BASE.href, Program = new URL('campus7.js?v=23bc61d26cc5f0',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
 const shell = [Home,Program,Hero];
 const io = (url,mode='default') => fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:mode,mode:'same-origin'});
 function ok(res) {return res.status===200 && res.type==='basic' && !res.redirected}
@@ -17,7 +17,7 @@ async function storeShell(){
   await c.put(url,r)
  }))
 }
-self.addEventListener('install',e=>{e.waitUntil(storeShell())});
+self.addEventListener('install',e=>{e.waitUntil(storeShell().then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{
  e.waitUntil((async()=>{
   const keys=await caches.keys();
@@ -33,13 +33,15 @@ async function fallback(req,home) {
  return fetch(req)
 }
 async function page(req){
- // Read the current release whenever possible. The cached release stays
- // paired with its own code and artwork while a newer worker installs.
- const request=fetch(req);
+ // Read the current release whenever possible. Never return a stale shell on explicit ?fresh=1 / ?_r= reloads.
+ const u=new URL(req.url);
+ const forceFresh=u.searchParams.has('fresh')||u.searchParams.has('_r');
+ const request=fetch(req,{cache:forceFresh?'reload':'no-cache'});
+ if(forceFresh)return request.catch(()=>fallback(req,Home));
  request.catch(()=>{});
  let timeout;
  try{
-  const res=await Promise.race([request,new Promise(resolve=>{timeout=setTimeout(resolve,2200)})]);
+  const res=await Promise.race([request,new Promise(resolve=>{timeout=setTimeout(resolve,5500)})]);
   if(res&&ok(res))return res;
   const c=await caches.open(CORE);
   return (await c.match(Home)) || res || await request
