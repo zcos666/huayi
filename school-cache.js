@@ -3,8 +3,8 @@
 'use strict';
 const BASE = new URL(self.registration.scope);
 const PREFIX = 'huayi-7-visit-' + BASE.pathname + '-';
-const CORE = PREFIX + '1225c106a14a3de-cover', SEEN = PREFIX + 'photos-v5';
-const Home = BASE.href, Program = new URL('campus7.js?v=3a5b3bc8be7eb0',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
+const CORE = PREFIX + '4c9ea08d1e1c2b4-cover', SEEN = PREFIX + 'photos-c40';
+const Home = BASE.href, Program = new URL('campus7.js?v=daf5ee61c282b4',BASE).href, Hero = new URL('a/front7.webp?v=13eaf4a2a4de3c',BASE).href;
 const shell = [Home,Program,Hero];
 const io = (url,mode='default') => fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:mode,mode:'same-origin'});
 function ok(res) {return res.status===200 && res.type==='basic' && !res.redirected}
@@ -37,11 +37,11 @@ async function page(req){
  const u=new URL(req.url);
  const forceFresh=u.searchParams.has('fresh')||u.searchParams.has('_r');
  const request=fetch(req,{cache:forceFresh?'reload':'no-cache'});
- if(forceFresh)return request.catch(()=>fallback(req,Home));
+ if(forceFresh)return request;
  request.catch(()=>{});
  let timeout;
  try{
-  const res=await Promise.race([request,new Promise(resolve=>{timeout=setTimeout(resolve,5500)})]);
+  const res=await Promise.race([request,new Promise(resolve=>{timeout=setTimeout(resolve,4000)})]);
   if(res&&ok(res))return res;
   const c=await caches.open(CORE);
   return (await c.match(Home)) || res || await request
