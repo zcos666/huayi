@@ -291,7 +291,7 @@ progress{width:100%;accent-color:var(--ink);height:12px}
 <script>
 /* Two passes over the same campus. Cache only versioned, anonymous model assets. */
 const SchoolAssets=(()=>{
- const files={"entry":["a/entry-acb1b10bc9.dat",2503525],"trees":["a/trees-d9004d67a3.dat",4733446],"girl":["a/girl-c40.dat?v=ff787303fd",1286266],"boy":["a/boy-c40.dat?v=b873ec483c",1286185]},pending=new Map();
+ const files={"entry":["a/entry-ec275b5c25.dat",2777051],"trees":["a/trees-d9004d67a3.dat",4733446],"girl":["a/girl-c40.dat?v=ff787303fd",1286266],"boy":["a/boy-c40.dat?v=b873ec483c",1286185]},pending=new Map();
  let saved;
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const limit=(task,ms)=>Promise.race([task.catch(()=>null),wait(ms).then(()=>null)]);
@@ -1176,6 +1176,23 @@ const Tailoring=(()=>{
   }
   return {streams,ix}
  }
+ // A complete first team travels in the same response as the walkable buildings.
+ // Keeping only their small streams also releases the original entry buffer.
+ const firstCrew42=[];
+ function firstTeam42(boy,girl){
+  firstCrew42[0]=boy;firstCrew42[1]=girl
+ }
+ function starter42(f){
+  const payload=firstCrew42[f];if(!payload)return;
+  if(payload.ix)return payload;
+  const mesh=unpack(payload),pos=mesh.streams[0];
+  const enc=new Uint8Array(pos.buffer,pos.byteOffset,pos.byteLength).slice();
+  for(let i=0;i<pos.length;++i){
+   const delta=(enc[i]|(enc[i+pos.length]<<8))<<16>>16;
+   pos[i]=(i>=3?pos[i-3]:0)+delta*8
+  }
+  return firstCrew42[f]=mesh
+ }
  async function fetchOne(f){
   if(!meshCache.has(f)){
    const run=async()=>{
@@ -1745,22 +1762,21 @@ const Tailoring=(()=>{
    this.u={};for(let k of ['vp','bone','root','hlook','wardrobe','isGirl','eye','light','dark','flurry','smile','crestMap','oldMark','action','grip35','mood25','tone42'])this.u[k]=g.getUniformLocation(link,k==='bone'?'bone[0]':k);
    this.u.locks26=g.getUniformLocation(link,'locks26[0]');this.u.breeze26=g.getUniformLocation(link,'breeze26');
   }
-  async ensure(ids=[2,6]){
-   const unique=[...new Set(ids.map(id=>id&4?1:0))];
-   const [badge]=await Promise.all([crest(),...unique.map(fetchOne)]);
-   if(!this.crest){
+  badge42(badge){
+    if(this.crest&&!badge||this.hasBadge42)return;
+    if(this.gl.isContextLost())return;
     const g=this.gl;
-    this.crest=g.createTexture();g.activeTexture(g.TEXTURE0+this.slot);g.bindTexture(g.TEXTURE_2D,this.crest);
+    this.crest??=g.createTexture();g.activeTexture(g.TEXTURE0+this.slot);g.bindTexture(g.TEXTURE_2D,this.crest);
     if(badge)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,badge);
     else g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([194,203,210,255]));
     for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.generateMipmap(g.TEXTURE_2D);
-   }
-   for(let f of unique){
-    if(this.cache[f])continue;
-    const {streams,ix}=await fetchOne(f),g=this.gl;
-    if(this.cache[f])continue;
+    this.hasBadge42=!!badge
+  }
+  publish42(f,{streams,ix},temporary){
+    const was=this.cache[f],g=this.gl;
+    if((was&&(!was.starter42||temporary))||g.isContextLost())return;
     let item={buf:[],len:ix.length};if(this.v2){item.vao=g.createVertexArray();g.bindVertexArray(item.vao)}
     for(let j=0;j<streams.length;j++){
      let b=g.createBuffer();item.buf.push(b);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,streams[j],g.STATIC_DRAW)
@@ -1768,8 +1784,48 @@ const Tailoring=(()=>{
     const combined=index29(streams,ix);
     item.full=combined.full;item.small=combined.small;item.town=combined.town;item.far=combined.far;
     item.ix=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,item.ix);g.bufferData(g.ELEMENT_ARRAY_BUFFER,combined.elem,g.STATIC_DRAW);
-    this.bind(item);if(this.v2)g.bindVertexArray(null);this.cache[f]=item
+    this.bind(item);if(this.v2)g.bindVertexArray(null);
+    item.starter42=temporary;
+    this.cache[f]=item;
+    if(was){
+     if(was.vao)g.deleteVertexArray(was.vao);
+     for(const b of was.buf)g.deleteBuffer(b);
+     g.deleteBuffer(was.ix)
+    }
+  }
+  enrich42(f,attempt=0){
+    // Replace both buffers at once, between frames. The rig, phase and bone
+    // transforms stay alive, including the instant a teammate kicks a shuttle.
+    const live=()=>this.cache[f]?.starter42&&!this.gl.isContextLost()&&
+     (!this.full||!window.huayi||(window.huayi.r?.students?.rig===this&&!window.huayi.lightMode));
+    if(!live())return;
+    this.arriving42??=[];
+    if(this.arriving42[f])return;
+    this.arriving42[f]=true;
+    fetchOne(f).then(mesh=>{
+     if(!live())return;
+     this.publish42(f,mesh,false);
+     if(window.huayi)window.huayi.fresh=true
+    }).catch(()=>{
+     if(live()&&attempt<2)setTimeout(()=>this.enrich42(f,attempt+1),attempt?31000:4900)
+    }).finally(()=>this.arriving42[f]=false)
+  }
+  async ensure(ids=[2,6]){
+   const unique=[...new Set(ids.map(id=>id&4?1:0))];
+   if(this.full&&location.protocol!=='file:'&&firstCrew42[0]&&firstCrew42[1]&&window.huayi?.r?.students?.rig===this){
+    if(!this.crest){
+     this.badge42(null);
+     crest().then(badge=>{if(badge&&window.huayi?.r?.students?.rig===this)this.badge42(badge)})
+    }
+    for(const f of unique){
+     if(!this.cache[f])this.publish42(f,starter42(f),true);
+     this.enrich42(f)
+    }
+    return this
    }
+   const [badge,...meshes]=await Promise.all([crest(),...unique.map(fetchOne)]);
+   this.badge42(badge);
+   unique.forEach((f,i)=>this.publish42(f,meshes[i],false));
    return this
   }
   bind(item){
@@ -1835,7 +1891,7 @@ const Tailoring=(()=>{
    if(this.v2)g.bindVertexArray(null)
   }
  }
- return {Wardrobe,fetchOne};
+ return {Wardrobe,fetchOne,firstTeam42};
 })();
 class Students{
  constructor(r){this.r=r;this.gl=r.gl;this.r.students=this}
