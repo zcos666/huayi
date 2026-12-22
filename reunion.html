@@ -291,7 +291,7 @@ progress{width:100%;accent-color:var(--ink);height:12px}
 <script>
 /* Two passes over the same campus. Cache only versioned, anonymous model assets. */
 const SchoolAssets=(()=>{
- const files={"entry":["a/entry-89c1c839b0.dat",2429682],"trees":["a/trees-ca8304d288.dat",4709454],"girl":["a/girl-c40.dat?v=7d35de464e",1279798],"boy":["a/boy-c40.dat?v=b2682847c4",1268179]},pending=new Map();
+ const files={"entry":["a/entry-acb1b10bc9.dat",2503525],"trees":["a/trees-d9004d67a3.dat",4733446],"girl":["a/girl-c40.dat?v=ff787303fd",1286266],"boy":["a/boy-c40.dat?v=b873ec483c",1286185]},pending=new Map();
  let saved;
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const limit=(task,ms)=>Promise.race([task.catch(()=>null),wait(ms).then(()=>null)]);
@@ -746,6 +746,22 @@ const StageRig=(()=>{
   const arm=(s,x,y,z,pole,zrot,pitch,roll,curl=0)=>{f.pal24[s]={pos:[x*s,y,z],pole:[pole[0]*s,pole[1],pole[2]],rot:rot(zrot*s,pitch,roll*s),curl,weight:e}};
   const both=fn=>{for(let s of [-1,1])fn(s)};
   switch(k){
+   case 'release42':{
+    const u=o.release42||0,lift=o.lift42||0;
+    arm(1,.099-.027*u,.346-.056*u,1.329+.398*lift+.156*u,[.47,-.09,-1.32],.32,2.77-.78*u,-.27,.23*(1-u));
+    arm(-1,.179+.132*u,.349-.154*u,1.402+.309*lift+.046*u,[.51,-.22,-1.39],-.23,2.57,-.19,.13);
+    add({nod:.121+.062*lift,crouch:.057*(1-lift),heel:.35*u,lean:.041-.39*lift,turn:-.12+.099*lift,smile:.58});break
+   }
+   case 'circle42':
+    both(s=>arm(s,.462+.064*sin(b*3.2+s),.14+.09*s,1.038+.13*s,[1.,-.757,-.46],-.34,1.17,.146,.11));
+    add({weight26:-.062,tilt24:.071,turn:-.173+.048*v,nod:-.224+.124*w,lean:.397,crouch:.056,smile:.736});break;
+   case 'shoot42':
+    arm(1,.473,-.27,1.178,[.91,-1,-1.21],-.22,1.648,.31,.16);
+    arm(-1,.536,.224,1.355,[.84,-.76,-.28],.26,1.775,.24,.14);
+    add({weight26:-.068,tilt24:.103,turn:.307-.666*b,nod:-.11,lean:1.04-.693*b,crouch:.049,smile:.41});break;
+   case 'catch42':
+    both(s=>arm(s,.39,.39,1.599+.129*s,[.94,-.77,-.98],.53,2.16,-.36,.27));
+    add({turn:.11,lean:.11,crouch:.064,smile:.46,tilt24:o.dive42||0});break;
    case 'keeper':
     both(s=>arm(s,.604,.16,1.308+.168*sin(6.64*b+.38*s),[.91,-.65,-1.14],-.12,2.37,.32,.23));
     add({turn:.086*w,tiltHip24:.07*v,lean:1.08,crouch:.125+.033*w,smile:.4});break;
@@ -952,19 +968,30 @@ const StageRig=(()=>{
    const heel=(o.heel||0)*+(side===(o.heelSide??1));
    const r=phase/contact;
    const rocking=phase<contact?.147*(1-at(0,.237,r))-.422*at(.679,1,r):mix(-.422,.147,ease(air))-.126*sin(2*PI*air);
-   const toe=rocking*walk-.61*heel-.528*sprint*lift*(1-air)+.48*(o.sitGround24||0)
+   let toe=rocking*walk-.61*heel-.528*sprint*lift*(1-air)+.48*(o.sitGround24||0)
       -air9*(leading9?.20+.09*run9:.41+.225*run9)-.081*push9;
    // The outsole plane is the support function of the shoe, including its toe rocker.
    let support=0,track=0;
    for(let [y,z]of profileSole){const dz=-(.077+(z-.077)*cos(toe)+y*sin(toe));if(dz>support){support=dz;track=y}}
    let sole=[side*mix(.11+(girl?-.012:.014),.086,walk)+.019*sit*side,fore-.141*heel,up+support-.001+(o.stepZ?.[side>0?1:0]||0)*(1-air9)];
-   if(o.pose24==='keeper')sole=[side*.318,side*.067,.003];
+   if(o.pose24==='keeper')sole=lerp(sole,[side*.318,side*.067,.003],o.beat24??1);
+   if(o.pose24==='circle42'&&side>0){
+    const foot=o.beat24??1;
+    sole=lerp(sole,[-.038,.386,.283],foot);
+    toe+=foot*.104
+   }
+   if(o.pose24==='shoot42'&&side>0){
+    const foot=o.beat24??1,swing=max(-1,min(1,(o.clock24-.44)*2.34));
+    sole=lerp(sole,[.091,.378+swing*.341,.029+.396*abs(swing)],foot);
+    toe+=foot*(.354*swing-.112)
+   }
    if(o.pose24==='hurdle'){
     const h=o.leap24||0,tuck=sin(PI*h);
     sole=side>0?[.109,.401+.217*tuck,.32+.224*tuck-.247*h]:[-.159,-.373-.171*tuck,.18+.317*tuck+.163*h]
    }
    if(o.sitGround24)sole=lerp(sole,[side*.149,side<0?.491:.557,max(.012,support-.001)],o.sitGround24);
    if(swivel)sole=rotate(rz(swivel),sole);
+   if(o.pose24==='circle42'&&side>0)swivel+=(o.beat24??1)*1.12;
    let ankle=sum(sole,[0,0,.077]);
    return {sole,ankle,up,track,swivel,toe}
   });
@@ -1022,7 +1049,10 @@ const StageRig=(()=>{
    wr[1]+=.157*arc26;wr[0]+=.072*arc26*side;
    wr=lerp(wr,[side*.467,.174,.943],restArm);
    wr=lerp(wr,[side*(winter?.172:.156)*corr,winter?.123:.092,1.054],tuck);
-   const goal24=o.pal24?.[side];
+   const goal24=o.hold42&&side===-1?{
+    pos:[-.144,.26,o.hold42],pole:[-.71,-.78,-1.49],
+    rot:rot(-1.447,1.76,.18),curl:.261,weight:1
+   }:o.pal24?.[side];
    if(goal24)wr=lerp(wr,goal24.pos,goal24.weight);
    // A high reach raises the shoulder girdle. The elbow comes through
    // before the open palm instead of clipping the chest en route.
@@ -1100,6 +1130,8 @@ function pose(frame,id,p,yaw,opts={}){
  (frame.actors??=[]).push(performer);
  if(!frame.ground)frame.ground=new Float32Array(8);
  if(!frame.soles)frame.soles=new Float32Array(16);
+ // Two sets of contact uniforms. Distant classmates have a batched contact mesh.
+ if(frame.actors.length>2)return performer;
  let h=(frame.actors.length-1)*8;
  for(let j=0;j<2;j++){
   let [u,v,z]=performer.feet[j],x=u*performer.scale,y=(v+.041)*performer.scale;
@@ -1350,7 +1382,7 @@ const Tailoring=(()=>{
  const px=`precision highp float;
  varying vec3 N,tint0,wp,local;varying float kind;
  uniform vec3 eye,light;
- uniform float dark,flurry,isGirl,wardrobe;
+ uniform float dark,flurry,isGirl,wardrobe,tone42;
  varying vec3 atlas,other25;
  uniform sampler2D crestMap;
  uniform vec4 hlook,mood25;
@@ -1515,7 +1547,7 @@ const Tailoring=(()=>{
     float noseY=local.z-(1.629-.002*isGirl);
     float blush=smoothstep(.101,.142,local.y);
     float nose40=exp(-pow(abs(local.x+.002)*189.,2.)-pow(abs(noseY-.003)*364.,2.));
-    col+=vec3(.139,.134,.152)*nose40*blush;
+    col+=vec3(.091,.09,.092)*nose40*blush;
     float skin40=sin(local.x*708.)*cos(local.z*742.);
     col+=.0022*skin40;
     col=mix(col,col/(1.+max(col-vec3(.945,.9,.865),vec3(0.))*.81),.89);
@@ -1523,17 +1555,17 @@ const Tailoring=(()=>{
     // Iris is clipped by the curved lid mesh. Its dark rim, iris fiber,
     // reflected pupil and gleam move together on the surface.
     float side=sign(local.x);
-    vec2 g=vec2(uv.x+.177+.215*side*clamp(hlook.w,-.92,.92),uv.y-.012);
-    vec2 ip=g*vec2(1.69,1.213);
+    vec2 g=vec2(uv.x+.119+.239*side*clamp(hlook.w,-.92,.92),uv.y-.031);
+    vec2 ip=g*vec2(1.934,1.368);
     float r=length(ip),under=1.-smoothstep(.59,.86,uv.y);
     float smooth40=clamp(aa*.77,.024,.185);
     col=albedo*tint*(.98-.102*(1.-under));
-    vec3 iris=mix(vec3(.169,.066,.059),vec3(.442,.209,.123),.72-.65*g.y);
+    vec3 iris=mix(vec3(.113,.071,.089),vec3(.448,.247,.152),.72-.65*g.y);
     iris=mix(iris,vec3(.115,.05,.077),smoothstep(.76,1.,r));
-    iris=mix(iris,vec3(.109,.059,.068),1.-smoothstep(.489,.66,length((g-vec2(0.,.093))*vec2(1.8,1.32))));
+    iris=mix(iris,vec3(.109,.059,.068),1.-smoothstep(.489,.66,length((g-vec2(0.,.074))*vec2(2.24,1.762))));
     iris+=vec3(.193,.117,.091)*smoothstep(.17,.92,-g.y)*(.24+.76*(1.-smoothstep(.69,.94,r)));
-    float star=1.-smoothstep(.119-smooth40,.148+smooth40,length(g-vec2(-.237*side,.296)));
-    star+=.67*(1.-smoothstep( .036,.086,length(g-vec2(.21*side,-.316))));
+    float star=1.-smoothstep(.078-smooth40,.115+smooth40,length(g-vec2(-.173*side,.238)));
+    star+=.456*(1.-smoothstep( .025,.066,length(g-vec2(.21*side,-.316))));
     iris=mix(iris*tint,vec3(1.,.992,.954),star);
     col=mix(col,iris,1.-smoothstep(1.-smooth40,1.+smooth40,r));
    }else if(k>4.5&&k<6.56){
@@ -1544,16 +1576,18 @@ const Tailoring=(()=>{
     col=albedo*env*tint;
     float sweep=uv.x+.142*uv.y;
     float sheen=(.54+.46*warm)*exp(-pow(abs(n.z-.487)*3.57,2.));
-    float flow=.48+.11*cos(10.3*sweep)+.08*cos(27.*sweep+uv.y);
+    float fine=cos(34.56*sweep-.8*uv.y)+.54*cos(53.3*sweep+1.83*uv.y);
+    float flow=.51+.13*cos(10.3*sweep)+.08*cos(23.88*sweep+uv.y);
+    flow+=.145*fine*(1.-smoothstep(.015,.041,aa));
     float taper=1.-smoothstep(.72,1.,abs(uv.y));
-    col+=mix(vec3(.063,.069,.113),vec3(.101,.072,.062),warm)*sheen*(.646+.81*flow);
-    col+=vec3(.047,.036,.046)*flow*taper*(.17+.83*sky);
+    col+=mix(vec3(.053,.059,.093),vec3(.089,.078,.073),warm)*sheen*(.728+.625*flow);
+    col+=vec3(.041,.032,.038)*flow*taper*(.17+.83*sky);
     col+=vec3(.034,.031,.047)*sh*tintLight;
     col+=halo*vec3(.146,.15,.22)*(.27+.6*up);
     col+=pow(lamplight,3.)*vec3(.18,.087,.033)*(.543+dark*.4);
    }else if(k>8.5&&k<9.5){
-    vec3 lip=mix(vec3(.368,.068,.084),vec3(.859,.333,.326),smoothstep(.08,.27,uv.y-uv.x*uv.x*.77));
-    col=mix(lip,vec3(1.,.945,.862),smoothstep(.73,.88,mood25.x)*(1.-smoothstep(-.46,-.31,uv.y-uv.x*uv.x*.474)))*tint;
+    vec3 lip=mix(vec3(.431,.142,.118),vec3(.877,.425,.384),smoothstep(.08,.27,uv.y-uv.x*uv.x*.77));
+    col=mix(lip,vec3(1.,.945,.862),.68*smoothstep(.745,.99,mood25.x)*(1.-smoothstep(-.46,-.31,uv.y-uv.x*uv.x*.474)))*tint;
    }else{
     col=albedo*tint*(.89+.084*sky+.11*warm);
     if(k>6.56&&k<7.5)col+=vec3(.153,.113,.087)*halo+.038*sh;
@@ -1594,6 +1628,10 @@ const Tailoring=(()=>{
    col*=.992+.021*weft35+.049*(fleck35-.5);
    col=mix(col,col*vec3(.953,.934,.896)+vec3(.033,.023,.024),.55);
   }
+  if(abs(tone42)>.001){
+   col*=vec3(1.)+tone42*hair*vec3(.372,.193,.108);
+   col*=vec3(1.)+tone42*skin*vec3(.018,.049,.067);
+  }
   gl_FragColor=vec4(clamp(col,0.,1.),hairAlpha29);
  }`;
  // A second index list reuses exactly the same skin, facial and gesture
@@ -1605,8 +1643,8 @@ const Tailoring=(()=>{
   for(let i=0,v=0;i<n;++i,v+=3){
    parent[i]=i;
    let m=id[i*4+3],part=kind[v+2];
-   let size=m===10?(part===6||part===5?116:part===0?((pos[v+1]>927&&Math.abs(pos[v])<1400)?56:124):0):
-    m===7?48:m===11?143:m===12?130:m===13?139:m===3?137:m>=14?58:142;
+   let size=m===10?(part===6||part===5?174:part===0?((pos[v+1]>927&&Math.abs(pos[v])<1400)?81:162):part===1||part===7?122:0):
+    m===7?114:m===11?298:m===12?229:m===13?238:m===3?236:m>=14?136:258;
    if(!size){cells[i]=-1;continue}
    let x=pos[v]/size,y=pos[v+1]/size,z=pos[v+2]/size;
    let a=Math.round(x),b=Math.round(y),c=Math.round(z);
@@ -1635,7 +1673,7 @@ const Tailoring=(()=>{
   }
   const run=new Uint32Array(16);let size=0;
   for(let i=0;i<16;i++){run[i]=size;size+=count[i]}
-  const elem=new Uint32Array(size);
+  const buffer=new Uint32Array(size+2*(size-ix.length)),elem=buffer;
   const info=([s,base,cold,cover,locks,loose,legs,shoes],o)=>({first:o,coat:s,main:base,parka:cold,air:o+s+base+cold,cover,locks,loose,lower:o+s+base+cold+cover+locks+loose,legs,shoes});
   const full=info(count,0),small=info(count.subarray(8),ix.length);
   for(let i=0,t=0;i<ix.length;i+=3,++t){
@@ -1646,7 +1684,42 @@ const Tailoring=(()=>{
    const x=parent[a],y=parent[b],z=parent[c];if(x===y||y===z||z===x)continue;
    o=run[8+g];run[8+g]+=3;elem[o]=x;elem[o+1]=y;elem[o+2]=z
   }
-  return {elem,full,small}
+  // A second pass starts from the already welded garment topology. Students
+  // down the hall share the same buffers and bone transforms as a close-up.
+  // Never identify disconnected corners or drop the sides of the jacket.
+  const ranges=Uint32Array.from([size]);
+  function street(begin,end,far){
+   cells.fill(-2);
+   function key(i){
+    if(cells[i]!==-2)return;
+    const a=3*i,m=id[4*i+3],part=kind[a+2];
+    let span=m===10?
+      part===0?(far?708:354):part===5||part===6?(far?718:391):part===7||part===1?(far?468:255):far?362:114:
+      m===7?(far?659:297):m>=14?(far?826:418):m===11||m===12?(far?1082:602):(far?943:516);
+    const x=pos[a]/span,y=pos[a+1]/span,z=pos[a+2]/span;
+    const a0=Math.round(x),b0=Math.round(y),c0=Math.round(z);
+    cells[i]=((a0+512)<<20)+((b0+512)<<10)+c0;
+    cost[i]=(x-a0)*(x-a0)+(y-b0)*(y-b0)+(z-c0)*(z-c0);
+    parent[i]=i
+   }
+   for(let j=begin;j<end;j+=3){
+    const a=buffer[j],b=buffer[j+1],c=buffer[j+2];
+    key(a);key(b);key(c);join(a,b);join(a,c);join(b,c)
+   }
+   const first=ranges[0],parts=new Uint32Array(8);
+   for(let j=begin;j<end;j+=3){
+    const va=buffer[j],m=id[4*va+3],k=kind[3*va+2];
+    if(far&&(m===10&&(k===2||k===1||k===9)||m>=14&&m<20))continue;
+    const x=find(va),y=find(buffer[j+1]),z=find(buffer[j+2]);
+    if(x===y||x===z||y===z)continue;
+    const group=m===10?1:m>=20?0:m>=13?2:m===12?7:(m===0||m===4||m===5)?6:1;
+    const a=ranges[0];buffer[a]=x;buffer[a+1]=y;buffer[a+2]=z;
+    ranges[0]+=3;parts[group]+=3
+   }
+   return info(parts,first)
+  }
+  const town=street(ix.length,size,false),far=street(size,ranges[0],true);
+  return {elem:buffer.subarray(0,ranges[0]),full,small,town,far}
  }
  class Wardrobe{
   constructor(gl,live=false){
@@ -1669,7 +1742,7 @@ const Tailoring=(()=>{
    if(!g.getProgramParameter(link,g.LINK_STATUS))throw Error('人物图层 '+g.getProgramInfoLog(link));
    this.attr=['pos','nn','diffuse','joints','pad','blink','lens'].map(k=>g.getAttribLocation(link,k));
    this.slot=web2?12:0;
-   this.u={};for(let k of ['vp','bone','root','hlook','wardrobe','isGirl','eye','light','dark','flurry','smile','crestMap','oldMark','action','grip35','mood25'])this.u[k]=g.getUniformLocation(link,k==='bone'?'bone[0]':k);
+   this.u={};for(let k of ['vp','bone','root','hlook','wardrobe','isGirl','eye','light','dark','flurry','smile','crestMap','oldMark','action','grip35','mood25','tone42'])this.u[k]=g.getUniformLocation(link,k==='bone'?'bone[0]':k);
    this.u.locks26=g.getUniformLocation(link,'locks26[0]');this.u.breeze26=g.getUniformLocation(link,'breeze26');
   }
   async ensure(ids=[2,6]){
@@ -1693,7 +1766,7 @@ const Tailoring=(()=>{
      let b=g.createBuffer();item.buf.push(b);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,streams[j],g.STATIC_DRAW)
     }
     const combined=index29(streams,ix);
-    item.full=combined.full;item.small=combined.small;
+    item.full=combined.full;item.small=combined.small;item.town=combined.town;item.far=combined.far;
     item.ix=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,item.ix);g.bufferData(g.ELEMENT_ARRAY_BUFFER,combined.elem,g.STATIC_DRAW);
     this.bind(item);if(this.v2)g.bindVertexArray(null);this.cache[f]=item
    }
@@ -1721,6 +1794,7 @@ const Tailoring=(()=>{
     g.uniform4f(U.hlook,Math.cos(yaw),Math.sin(yaw),blink,(1.-blink)*eyes);
     g.uniform1f(U.wardrobe,id===3?0:id&3);g.uniform1f(U.isGirl,f);g.uniform1f(U.smile,model.smile||0);
     g.uniform1f(U.oldMark,model.oldMark?1:0);
+    g.uniform1f(U.tone42,model.tone42||0);
     g.uniform1f(U.grip35,model.grip35||0);
     g.uniform3f(U.action,model.sit||0,model.seatHeight||0,model.wave||0);
     // Begin character geometry.
@@ -1730,9 +1804,9 @@ const Tailoring=(()=>{
     const px=.142*scale*g.drawingBufferHeight*lens/Math.max(.034,depth);
     // Keep silhouettes and facial animation intact at the switch. Postcards
     // and close-ups always have the full topology, even on smaller phones.
-    const low=px<(what.low?72:62)&&!(frame.proof>.2);
-    what.low=low;
-    const section=low?what.small:what.full,parka=(id&3)===2;
+    const low=px<58&&!(frame.proof>.2);
+    const section=!low?what.full:px<6.85&&model.bystander42?what.far:px<15.32?what.town:what.small;
+    const parka=(id&3)===2;
     const offset=section.first+(parka?section.coat:0);
     const count=section.main+(parka?section.parka:section.coat);
     g.drawElements(g.TRIANGLES,count,g.UNSIGNED_INT,4*offset);
@@ -1800,7 +1874,7 @@ class MiniStage{
 // 3-bit IDs so recipients using either version can still return a letter.
 const letterLooks=[0,0,10,0,5,5,14,7];
 function lookForLetter(id){return letterLooks[id&7]}
-function letterStill(id,view){return 'a/u7/'+lookForLetter(id)+'-'+view+'.webp?v=41'}
+function letterStill(id,view){return 'a/u7/'+lookForLetter(id)+'-'+view+'.webp?v=42'}
 </script>
 <script>
 'use strict';
